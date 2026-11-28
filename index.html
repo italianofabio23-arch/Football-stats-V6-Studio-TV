@@ -664,6 +664,7 @@ el.querySelectorAll(".screen-pick").forEach((card, i) => {
     }
     
 function renderAll() {
+    renderControls();
   if (state.mode === "anomalies") {
     renderStudioProAnomalyBoard();
     return;
