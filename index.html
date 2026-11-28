@@ -435,11 +435,96 @@
     function safeString(value){return String(value??"").replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);}
     function humanDate(date){const d=new Date(date+"T12:00:00");return Number.isNaN(d.getTime())?date:d.toLocaleDateString("it-IT",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});}
     function makeChips(container,options,selected,handler){container.innerHTML="";for(const [value,label] of options){const button=document.createElement("button");button.type="button";button.className="choice"+(value===selected?" active":"");button.textContent=label;button.setAttribute("aria-pressed",String(value===selected));button.addEventListener("click",()=>handler(value));container.append(button);}}
-    function renderControls(){ $("dateInput").value=state.date;
-      makeChips($("categoryChoices"),CATEGORIES,state.category,(v)=>{state.category=v;state.market="all";renderControls();renderAll();});
-      makeChips($("marketChoices"),MARKET_OPTIONS[state.category],state.market,(v)=>{state.market=v;renderControls();renderAll();});
-      makeChips($("riskChoices"),Object.entries(RISK_PROFILES).map(([k,v])=>[k,v.text]),state.risk,(v)=>{state.risk=v;renderControls();renderAll();});
-      makeChips($("countChoices"),[[2,"2 partite"],[3,"3 partite"],[6,"6 partite"]],state.count,(v)=>{state.count=v;renderControls();renderAll();});
+  
+function renderControls() {
+  $("dateInput").value = state.date;
+
+  const expert = state.mode === "anomalies";
+
+  const categories = expert
+    ? [
+        ["all", "🎯 Tutti"],
+        ["goals", "⚽ Gol"],
+        ["corners", "🚩 Corner"],
+        ["cards", "🟨 Cartellini"]
+      ]
+    : CATEGORIES;
+
+  if (!categories.some(x => x[0] === state.category)) {
+    state.category = "all";
+    state.market = "all";
+  }
+
+  const markets = expert
+    ? [
+        ["all", "Tutti i periodi"],
+        ["1T", "Primo tempo"],
+        ["2T", "Secondo tempo"],
+        ["FT", "Partita intera"]
+      ]
+    : MARKET_OPTIONS[state.category];
+
+  if (!markets.some(x => x[0] === state.market)) {
+    state.market = "all";
+  }
+
+  $("marketChoices").previousElementSibling.textContent =
+    expert ? "PERIODO DI GIOCO" : "MERCATO";
+
+  $("riskChoices").style.display =
+    expert ? "none" : "";
+
+  $("riskChoices").previousElementSibling.style.display =
+    expert ? "none" : "";
+
+  makeChips(
+    $("categoryChoices"),
+    categories,
+    state.category,
+    v => {
+      state.category = v;
+      state.market = "all";
+      renderAll();
+    }
+  );
+
+  makeChips(
+    $("marketChoices"),
+    markets,
+    state.market,
+    v => {
+      state.market = v;
+      renderAll();
+    }
+  );
+
+  makeChips(
+    $("riskChoices"),
+    Object.entries(RISK_PROFILES).map(
+      ([k, v]) => [k, v.text]
+    ),
+    state.risk,
+    v => {
+      state.risk = v;
+      renderAll();
+    }
+  );
+
+  makeChips(
+    $("countChoices"),
+    [
+      [2, "2 partite"],
+      [3, "3 partite"],
+      [6, "6 partite"]
+    ],
+    state.count,
+    v => {
+      state.count = v;
+      renderAll();
+    }
+  );
+
+    
       
 $("presenterSelect").value = state.presenter;
 
