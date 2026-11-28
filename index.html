@@ -815,15 +815,33 @@ studioCornerAnomalyBtn.addEventListener("click", () => {
 });
 
     
+
+/* V6 STUDIO - MOTORE UNIFICATO EXPERT */
+
 function renderStudioProAnomalyBoard() {
-  const rows = readStudioProAnomalies();
+  const goals = readStudioProAnomalies().map(p => ({
+    ...p,
+    source: "V6 PRO V78",
+    displayMarket: p.market + " | " + p.period
+  }));
+
+  const corners = readStudioCornerAnomalies().map(p => ({
+    ...p,
+    source: "V6 CORNER & CARDS V74",
+    displayMarket: p.market
+  }));
+
+  const rows = [...goals, ...corners]
+    .sort((a, b) =>
+      b.difference - a.difference ||
+      b.strength - a.strength
+    );
 
   const seen = new Set();
 
-  const unique = rows.filter(x => {
-    if (seen.has(x.fixtureId)) return false;
-
-    seen.add(x.fixtureId);
+  const unique = rows.filter(p => {
+    if (seen.has(p.fixtureId)) return false;
+    seen.add(p.fixtureId);
     return true;
   });
 
@@ -839,81 +857,108 @@ function renderStudioProAnomalyBoard() {
 
   $("screenPicks").innerHTML = picks.length
     ? picks.map((p, i) => `
-        <div class="screen-pick">
-          <div>
-            <strong>
-              ${i + 1}. ${safeString(p.home)}
-              - ${safeString(p.away)}
-            </strong>
+      <div class="screen-pick">
+        <div>
+          <strong>
+            ${i + 1}. ${safeString(p.home)}
+            - ${safeString(p.away)}
+          </strong>
 
-            <small style="color:#4ade80;">
-              ${safeString(p.market)} |
-              ${safeString(p.period)}
-            </small>
+          <small style="color:#4ade80;">
+            ${safeString(p.displayMarket)}
+          </small>
 
-            <small>
-              Casa: ${p.homeHits}/${p.homeSamples}
-              | Ospite: ${p.awayHits}/${p.awaySamples}
-            </small>
+          <small>
+            Casa: ${p.homeHits}/${p.homeSamples}
+            | Ospite: ${p.awayHits}/${p.awaySamples}
+          </small>
 
-            <small>
-              Campionato:
-              ${p.leagueFrequency.toFixed(1)}%
-            </small>
+          <small>
+            Campionato:
+            ${p.leagueFrequency.toFixed(1)}%
+            (${p.leagueSamples} partite)
+          </small>
 
-            <small style="color:#4ade80;">
-              Scostamento:
-              +${p.difference.toFixed(1)} punti %
-            </small>
+          <small style="color:#4ade80;">
+            Scostamento:
+            +${p.difference.toFixed(1)} punti %
+          </small>
 
-            <small>V6 PRO V78 - Da validare</small>
-          </div>
+          ${p.h2hSamples >= 3 &&
+            Number.isFinite(p.h2hFrequency)
+            ? `<small>Scontri diretti:
+                ${p.h2hFrequency}%
+                (${p.h2hSamples} partite)
+               </small>`
+            : ""}
 
-          <div class="pct">
-            ${p.strength.toFixed(1)}%
-            <small>FREQ. STORICA</small>
-          </div>
+          <small>
+            ${safeString(p.source)}
+            - Da validare
+          </small>
         </div>
-      `).join("")
+
+        <div class="pct">
+          ${p.strength.toFixed(1)}%
+          <small>FREQ. STORICA</small>
+        </div>
+      </div>
+    `).join("")
     : `<div class="empty-screen">
          <strong>Nessuna anomalia disponibile</strong>
          <p>Nessun segnale supera i filtri.</p>
        </div>`;
 
-  $("topBadge").textContent = "ANOMALIE PRO";
+  $("topBadge").textContent = "V6 EXPERT";
 
   $("crawlLabel").textContent = "EXPERT";
 
   $("crawlText").textContent =
-    "V6 PRO V78 | ANOMALIE STORICHE DA VALIDARE";
+    "GOL · CORNER · CARTELLINI | V6 STUDIO EXPERT";
 
   $("validCount").textContent = unique.length;
   $("shownCount").textContent = picks.length;
   $("rejectedCount").textContent = "—";
 
+  $("feedTitle").textContent =
+    "V6 EXPERT - ANOMALIE SINCRONIZZATE";
+
+  $("feedDescription").textContent =
+    "Gol: " + goals.length +
+    " | Corner e Cards: " + corners.length;
+
+  $("disclaimer").textContent =
+    "Frequenze storiche da validare. " +
+    "Non rappresentano probabilita future.";
+
   $("marketInfo").textContent =
-    "Scanner anomalie gol: una selezione per partita.";
+    "Motore unificato: una anomalia per partita.";
 
   $("reasonList").textContent =
-    "Frequenza storica minima 80%, almeno 8+8 osservazioni e scostamento minimo di 15 punti.";
+    "Filtri originali delle due V6. " +
+    "Ordinamento per scostamento storico.";
 
   $("presenterSpeech").textContent =
-    "🎙️ V6 Studio Expert. " +
-    "Anomalie storiche rilevate: " +
-    rows.length + ". " +
-    "Partite sul tabellone: " +
+    "V6 Studio Expert. " +
+    "Anomalie gol: " + goals.length +
+    ". Anomalie corner e cartellini: " +
+    corners.length +
+    ". Partite sul tabellone: " +
     picks.length + ". " +
     picks.map(p =>
       p.home + " contro " + p.away +
-      ", " + p.market + ", " + p.period +
+      ", " + p.displayMarket +
       ", frequenza storica " +
       p.strength.toFixed(1) + " per cento."
     ).join(" ") +
-    " Le frequenze storiche non sono probabilità future.";
+    " Segnali statistici da validare.";
 
   $("broadcastStartBtn").disabled = true;
   $("broadcastStartBtn").dataset.anomalyDisabled = "1";
 }
+
+studioProAnomalyBtn.textContent =
+  "🔬 SCANNER UNIFICATO V6 EXPERT";
 
 studioProAnomalyBtn.addEventListener("click", () => {
   if (broadcastPicks.length) {
@@ -929,6 +974,7 @@ studioProAnomalyBtn.addEventListener("click", () => {
     block: "center"
   });
 });
+    
     
 
     
