@@ -831,11 +831,28 @@ function renderStudioProAnomalyBoard() {
     displayMarket: p.market
   }));
 
+  
+  // V6 STUDIO - FILTRI CATEGORIE EXPERT
   const rows = [...goals, ...corners]
+    .map(p => ({
+      ...p,
+      category: p.source === "V6 PRO V78"
+        ? "goals"
+        : /cartellini|espulsioni/i.test(p.market)
+          ? "cards"
+          : /corner/i.test(p.market)
+            ? "corners"
+            : "unknown"
+    }))
+    .filter(p =>
+      state.category === "all" ||
+      p.category === state.category
+    )
     .sort((a, b) =>
       b.difference - a.difference ||
       b.strength - a.strength
     );
+  
 
   const seen = new Set();
 
