@@ -662,7 +662,32 @@ el.querySelectorAll(".screen-pick").forEach((card, i) => {
     function renderStatus(){const el=$("feedTitle"),desc=$("feedDescription"),icon=$("feedIcon");if(state.mode==="demo"){el.textContent="DEMO ATTIVA · SOLO ESEMPI";desc.textContent="Squadre e percentuali inventate per provare filtri, tabellone e voce.";icon.textContent="🧪";}else if(state.mode==="live"){el.textContent=`${state.feeds.length} feed V6 disponibili`;desc.textContent=state.feeds.map(f=>`${f.source}: ${f.matches.length} partite`).join(" · ");icon.textContent="✅";}else{el.textContent="Nessuna fonte sincronizzata";desc.textContent="Nessun risultato reale disponibile. Il collegamento verrà attivato esportando i risultati dalle due V6.";icon.textContent="⏳";}
       $("disclaimer").textContent=state.mode==="demo"?"⚠️ MODALITÀ DIMOSTRATIVA: partite, squadre e percentuali sono inventate. Non sono pronostici utilizzabili.":"⚠️ Le percentuali dei modelli non sono garanzie di successo e richiedono validazione su storico. Le quote eque non equivalgono a quelle di un bookmaker.";
     }
-    function renderAll(){renderStatus();const result=calculate();renderBoard(result);$("marketInfo").textContent=`${RISK_PROFILES[state.risk].text} · Filtri attivi: probabilità ${RISK_PROFILES[state.risk].minProb}–${RISK_PROFILES[state.risk].maxProb}%, Confidence minima ${RISK_PROFILES[state.risk].minConfidence}%, almeno 6 partite di storico. Una scelta per incontro.`;}
+    
+function renderAll() {
+  if (state.mode === "anomalies") {
+    renderStudioProAnomalyBoard();
+    return;
+  }
+
+  const start = $("broadcastStartBtn");
+
+  if (start.dataset.anomalyDisabled === "1") {
+    start.disabled = false;
+    delete start.dataset.anomalyDisabled;
+  }
+
+  renderStatus();
+
+  const result = calculate();
+
+  renderBoard(result);
+
+  $("marketInfo").textContent =
+    "Filtri attivi: " +
+    RISK_PROFILES[state.risk].text +
+    " - Una scelta per incontro.";
+}
+    
     $("dateInput").addEventListener("change",e=>{if(!e.target.value)return;state.date=e.target.value;if(state.mode==="demo"){state.feeds=pickFeeds([demoFeed()]);}renderAll();});
     $("presenterSelect").addEventListener("change",e=>{state.presenter=e.target.value;renderControls();});
     $("demoBtn").addEventListener("click",()=>{state.mode="demo";state.feeds=pickFeeds([demoFeed()]);renderAll();});
