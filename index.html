@@ -719,20 +719,122 @@ $("syncBtn").parentElement.appendChild(
   studioProAnomalyBtn
 );
 
-studioProAnomalyBtn.addEventListener("click", () => {
+
+function renderStudioProAnomalyBoard() {
   const rows = readStudioProAnomalies();
 
-  const fixtures = new Set(
-    rows.map(x => x.fixtureId)
+  const seen = new Set();
+
+  const unique = rows.filter(x => {
+    if (seen.has(x.fixtureId)) return false;
+
+    seen.add(x.fixtureId);
+    return true;
+  });
+
+  const picks = unique.slice(
+    0, Math.min(6, state.count)
   );
 
-  alert(
-    "V6 PRO V78\n" +
-    "Data: " + state.date + "\n" +
-    "Anomalie disponibili: " + rows.length + "\n" +
-    "Partite distinte: " + fixtures.size
-  );
+  $("screenDate").textContent =
+    humanDate(state.date).toUpperCase();
+
+  $("boardMode").textContent =
+    "ANOMALIE EXPERT";
+
+  $("screenPicks").innerHTML = picks.length
+    ? picks.map((p, i) => `
+        <div class="screen-pick">
+          <div>
+            <strong>
+              ${i + 1}. ${safeString(p.home)}
+              - ${safeString(p.away)}
+            </strong>
+
+            <small style="color:#4ade80;">
+              ${safeString(p.market)} |
+              ${safeString(p.period)}
+            </small>
+
+            <small>
+              Casa: ${p.homeHits}/${p.homeSamples}
+              | Ospite: ${p.awayHits}/${p.awaySamples}
+            </small>
+
+            <small>
+              Campionato:
+              ${p.leagueFrequency.toFixed(1)}%
+            </small>
+
+            <small style="color:#4ade80;">
+              Scostamento:
+              +${p.difference.toFixed(1)} punti %
+            </small>
+
+            <small>V6 PRO V78 - Da validare</small>
+          </div>
+
+          <div class="pct">
+            ${p.strength.toFixed(1)}%
+            <small>FREQ. STORICA</small>
+          </div>
+        </div>
+      `).join("")
+    : `<div class="empty-screen">
+         <strong>Nessuna anomalia disponibile</strong>
+         <p>Nessun segnale supera i filtri.</p>
+       </div>`;
+
+  $("topBadge").textContent = "ANOMALIE PRO";
+
+  $("crawlLabel").textContent = "EXPERT";
+
+  $("crawlText").textContent =
+    "V6 PRO V78 | ANOMALIE STORICHE DA VALIDARE";
+
+  $("validCount").textContent = unique.length;
+  $("shownCount").textContent = picks.length;
+  $("rejectedCount").textContent = "—";
+
+  $("marketInfo").textContent =
+    "Scanner anomalie gol: una selezione per partita.";
+
+  $("reasonList").textContent =
+    "Frequenza storica minima 80%, almeno 8+8 osservazioni e scostamento minimo di 15 punti.";
+
+  $("presenterSpeech").textContent =
+    "🎙️ V6 Studio Expert. " +
+    "Anomalie storiche rilevate: " +
+    rows.length + ". " +
+    "Partite sul tabellone: " +
+    picks.length + ". " +
+    picks.map(p =>
+      p.home + " contro " + p.away +
+      ", " + p.market + ", " + p.period +
+      ", frequenza storica " +
+      p.strength.toFixed(1) + " per cento."
+    ).join(" ") +
+    " Le frequenze storiche non sono probabilità future.";
+
+  $("broadcastStartBtn").disabled = true;
+  $("broadcastStartBtn").dataset.anomalyDisabled = "1";
+}
+
+studioProAnomalyBtn.addEventListener("click", () => {
+  if (broadcastPicks.length) {
+    $("broadcastStopBtn").click();
+  }
+
+  state.mode = "anomalies";
+
+  renderStudioProAnomalyBoard();
+
+  $("screenPicks").scrollIntoView({
+    behavior: "smooth",
+    block: "center"
+  });
 });
+    
 
     
 /* V6 STUDIO - TEST API ANOMALIE EXPERT */
