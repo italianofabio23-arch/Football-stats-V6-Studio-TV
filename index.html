@@ -3486,11 +3486,75 @@ $("broadcastStopBtn").addEventListener("click", () => {
   renderAll();
 });
     
-    window.addEventListener("storage",e=>{if(KEYS.includes(e.key)){if(state.mode!=="demo")sync();}});
     
+/* V6 STUDIO - AVVIO EXPERT UNIFICATO */
+
+[
+  anomalyTestBtn,
+  studioScanBtn,
+  studioHalfTestBtn,
+  studioRefereeBtn,
+  studioH2HBtn,
+  studioCornerAnomalyBtn,
+  studioProAnomalyBtn
+].forEach(btn => {
+  btn.style.display = "none";
+});
+
+$("syncBtn").textContent =
+  "🔬 SCANNER UNIFICATO V6 EXPERT";
+
+sync = function () {
+  try {
+    state.mode = "anomalies";
+
+    renderStudioProAnomalyBoard();
+
+  } catch (error) {
+    console.error("V6 Expert:", error);
+
+    $("screenPicks").textContent =
+      "Errore scanner: " + error.message;
+  }
+};
+
+window.addEventListener("storage", e => {
+  if (
+    state.mode === "anomalies" &&
+    [
+      "v6_pro_goal_anomalies_history_v1",
+      "v6_studio_corner_anomalies_v1"
+    ].includes(e.key)
+  ) {
+    sync();
+  }
+});
+
+// Se oggi non ci sono segnali, controlla domani
+if (
+  !readStudioProAnomalies().length &&
+  !readStudioCornerAnomalies().length
+) {
+  const originalDate = state.date;
+  const tomorrow = new Date();
+
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  state.date = localDate(tomorrow);
+
+  if (
+    !readStudioProAnomalies().length &&
+    !readStudioCornerAnomalies().length
+  ) {
+    state.date = originalDate;
+  }
+}
+
+state.count = 6;
+
 renderHistoryCounts();
+renderControls();
+sync();
     
-    renderControls();sync();
   })();
   </script>
 </body>
