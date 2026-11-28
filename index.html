@@ -668,6 +668,73 @@ el.querySelectorAll(".screen-pick").forEach((card, i) => {
     $("demoBtn").addEventListener("click",()=>{state.mode="demo";state.feeds=pickFeeds([demoFeed()]);renderAll();});
     $("syncBtn").addEventListener("click",()=>{sync();});
     
+/* V6 STUDIO - COLLEGAMENTO ANOMALIE PRO V78 */
+
+function readStudioProAnomalies() {
+  const history = readStorage(
+    "v6_pro_goal_anomalies_history_v1"
+  );
+
+  if (!Array.isArray(history)) return [];
+
+  return history.filter(x => {
+    const kickoff = Date.parse(x?.date || "");
+    const created = Date.parse(x?.createdAt || "");
+
+    return (
+      x &&
+      x.status === "pending" &&
+      Number.isSafeInteger(x.fixtureId) &&
+      x.fixtureId > 0 &&
+      Number.isFinite(kickoff) &&
+      Number.isFinite(created) &&
+      created < kickoff &&
+      kickoff > Date.now() &&
+      localDate(new Date(kickoff)) === state.date &&
+      ["FT", "1T", "2T"].includes(x.period) &&
+      x.homeSamples >= 8 &&
+      x.awaySamples >= 8 &&
+      x.leagueSamples >= 40 &&
+      Number.isFinite(x.strength) &&
+      x.strength >= 80 &&
+      x.strength <= 100 &&
+      Number.isFinite(x.difference) &&
+      x.difference >= 15
+    );
+  }).sort((a, b) =>
+    b.difference - a.difference ||
+    b.strength - a.strength
+  );
+}
+
+const studioProAnomalyBtn =
+  document.createElement("button");
+
+studioProAnomalyBtn.type = "button";
+studioProAnomalyBtn.className = "action primary";
+studioProAnomalyBtn.textContent =
+  "🔬 SINCRONIZZA ANOMALIE PRO";
+
+$("syncBtn").parentElement.appendChild(
+  studioProAnomalyBtn
+);
+
+studioProAnomalyBtn.addEventListener("click", () => {
+  const rows = readStudioProAnomalies();
+
+  const fixtures = new Set(
+    rows.map(x => x.fixtureId)
+  );
+
+  alert(
+    "V6 PRO V78\n" +
+    "Data: " + state.date + "\n" +
+    "Anomalie disponibili: " + rows.length + "\n" +
+    "Partite distinte: " + fixtures.size
+  );
+});
+
+    
 /* V6 STUDIO - TEST API ANOMALIE EXPERT */
 const anomalyTestBtn = document.createElement("button");
 anomalyTestBtn.type = "button";
