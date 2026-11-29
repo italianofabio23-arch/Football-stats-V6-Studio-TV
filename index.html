@@ -720,7 +720,136 @@ function recordStudioExpertAnomalies(picks) {
   }
 }
 
-        
+     
+/* V6 STUDIO - VERIFICA ESITI EXPERT */
+
+function evaluateStudioExpertResult(item, game, stats) {
+  if (
+    game?.fixture?.status?.short !== "FT" ||
+    Number(game?.fixture?.id) !== item.fixtureId
+  ) return null;
+
+  const market = String(item.market || "");
+
+  const period = item.period ||
+    market.match(/\b(FT|1T|2T)\b/)?.[1];
+
+  function valid(n) {
+    return Number.isInteger(n) && n >= 0;
+  }
+
+  let h;
+  let a;
+
+  if (item.category === "goals") {
+    const ft = game.score?.fulltime;
+    const ht = game.score?.halftime;
+
+    if (!valid(ft?.home) ||
+        !valid(ft?.away)) return null;
+
+    h = ft.home;
+    a = ft.away;
+
+    if (period === "1T" || period === "2T") {
+      if (
+        !valid(ht?.home) ||
+        !valid(ht?.away) ||
+        ht.home > h ||
+        ht.away > a
+      ) return null;
+
+      h = period === "1T" ? ht.home : h - ht.home;
+      a = period === "1T" ? ht.away : a - ht.away;
+
+    } else if (period !== "FT") {
+      return null;
+    }
+
+  } else {
+    const type =
+      /espulsioni/i.test(market)
+        ? "redCards"
+        : item.category === "corners"
+          ? "corners"
+          : item.category === "cards"
+            ? "yellowCards"
+            : null;
+
+    if (!type) return null;
+
+    const data = stats?.[type];
+
+    if (/^Più /i.test(market)) {
+      const first = data?.["1T"];
+      const second = data?.["2T"];
+
+      if (
+        !valid(first?.home) ||
+        !valid(first?.away) ||
+        !valid(second?.home) ||
+        !valid(second?.away)
+      ) return null;
+
+      const t1 = first.home + first.away;
+      const t2 = second.home + second.away;
+
+      if (!["1T", "2T"].includes(period)) {
+        return null;
+      }
+
+      return {
+        won: period === "1T" ? t1 > t2 : t2 > t1,
+        firstHalf: t1,
+        secondHalf: t2
+      };
+    }
+
+    h = data?.[period]?.home;
+    a = data?.[period]?.away;
+  }
+
+  if (!valid(h) || !valid(a)) return null;
+
+  let won = null;
+
+  if (market === "Gol Gol") {
+    won = h > 0 && a > 0;
+
+  } else if (market === "No Gol") {
+    won = h === 0 || a === 0;
+
+  } else if (/^Casa con più /i.test(market)) {
+    won = h > a;
+
+  } else if (/^Ospite con più /i.test(market)) {
+    won = a > h;
+
+  } else {
+    const line = market.match(
+      /\b(Over|Under)\s+(\d+(?:\.\d+)?)/i
+    );
+
+    if (line) {
+      const value =
+        /\bCasa\b/i.test(market) ? h :
+        /\b(Ospite|Trasferta)\b/i.test(market) ? a :
+        h + a;
+
+      const threshold = Number(line[2]);
+
+      won = line[1].toLowerCase() === "over"
+        ? value > threshold
+        : value < threshold;
+    }
+  }
+
+  if (typeof won !== "boolean") return null;
+
+  return { won, home: h, away: a };
+}
+
+    
 /* V6 STUDIO TV - Contatori storico */
 function renderHistoryCounts() {
   const stored = readStorage(HISTORY_KEY);
