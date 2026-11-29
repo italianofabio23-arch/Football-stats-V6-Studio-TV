@@ -712,6 +712,83 @@ function recordStudioExpertAnomalies(picks) {
       "Anomalie registrate: " + history.length +
       ". Esiti verificati: " + (wins + losses);
 
+    // V6 STUDIO - AFFIDABILITA PER MERCATO
+    let panel = $("studioExpertReliability");
+
+    if (!panel) {
+      panel = document.createElement("div");
+      panel.id = "studioExpertReliability";
+      panel.className = "tiny-note";
+      panel.style.marginTop = "15px";
+
+      $("historyInfo").insertAdjacentElement(
+        "afterend", panel
+      );
+    }
+
+    const groups = new Map();
+
+    for (const x of history) {
+      const key = x.displayMarket || x.market;
+
+      if (!groups.has(key)) {
+        groups.set(key, {
+          pending: 0,
+          wins: 0,
+          losses: 0
+        });
+      }
+
+      const g = groups.get(key);
+
+      if (x.status === "pending") g.pending++;
+
+      if (x.status === "settled") {
+        if (x.won === true) g.wins++;
+        if (x.won === false) g.losses++;
+      }
+    }
+
+    panel.innerHTML = `
+      <h3 style="color:#38bdf8;">
+        📊 AFFIDABILITA EXPERT
+      </h3>
+
+      ${[...groups.entries()].map(([key, g]) => {
+        const n = g.wins + g.losses;
+
+        const rate = n
+          ? (100 * g.wins / n).toFixed(1) + "%"
+          : "N/D";
+
+        return `
+          <div style="
+            padding:12px;
+            margin:8px 0;
+            border:1px solid #334155;
+            border-radius:12px;
+          ">
+            <strong>${safeString(key)}</strong>
+
+            <p>In attesa: ${g.pending}</p>
+            <p>Positivi: ${g.wins}</p>
+            <p>Negativi: ${g.losses}</p>
+
+            <p style="color:#38bdf8;">
+              Successo osservato: ${rate}
+            </p>
+
+            <small>
+              ${n < 30
+                ? "Campione insufficiente"
+                : "Storico da validare"}
+            </small>
+          </div>
+        `;
+      }).join("")}
+    `;
+
+        
   } catch (error) {
     console.warn("Studio Expert History:", error);
 
