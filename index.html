@@ -851,6 +851,147 @@ function evaluateStudioExpertResult(item, game, stats) {
 
     
 /* V6 STUDIO TV - Contatori storico */
+    
+/* V6 STUDIO - RECUPERO RISULTATI API */
+
+async function fetchStudioExpertResultData(
+  fixtureId, needsStats
+) {
+  const id = Number(fixtureId);
+
+  if (!Number.isSafeInteger(id) ||
+      id <= 0) return null;
+
+  const base =
+    "https://football-stats-v3.onrender.com/api/football";
+
+  const games = await studioApiGet(
+    base + "?path=%2Ffixtures&id=" + id
+  );
+
+  const game = games.find(g =>
+    Number(g?.fixture?.id) === id
+  );
+
+  if (
+    !game ||
+    game.fixture?.status?.short !== "FT"
+  ) return null;
+
+  const stats = {};
+
+  if (!needsStats) {
+    return { game, stats };
+  }
+
+  const rows = await studioApiGet(
+    base +
+    "?path=%2Ffixtures%2Fstatistics" +
+    "&fixture=" + id +
+    "&half=true"
+  );
+
+  const homeId = Number(game.teams?.home?.id);
+  const awayId = Number(game.teams?.away?.id);
+
+  if (!homeId || !awayId ||
+      homeId === awayId) return { game, stats };
+
+  const home = rows.find(r =>
+    Number(r?.team?.id) === homeId
+  );
+
+  const away = rows.find(r =>
+    Number(r?.team?.id) === awayId
+  );
+
+  if (!home || !away) {
+    return { game, stats };
+  }
+
+  function readStat(row, field, type) {
+    const list = row?.[field];
+
+    if (!Array.isArray(list)) return null;
+
+    const item = list.find(s =>
+      s.type === type
+    );
+
+    if (
+      item?.value == null ||
+      String(item.value).trim() === ""
+    ) return null;
+
+    const value = Number(item.value);
+
+    return Number.isInteger(value) &&
+      value >= 0 ? value : null;
+  }
+
+  for (const [key, type] of [
+    ["corners", "Corner Kicks"],
+    ["yellowCards", "Yellow Cards"],
+    ["redCards", "Red Cards"]
+  ]) {
+    const hFT = readStat(
+      home, "statistics", type
+    );
+
+    const aFT = readStat(
+      away, "statistics", type
+    );
+
+    stats[key] = {};
+
+    if (hFT === null || aFT === null) {
+      continue;
+    }
+
+    stats[key].FT = {
+      home: hFT,
+      away: aFT
+    };
+
+    const h1 = readStat(
+      home, "statistics_1h", type
+    );
+
+    const a1 = readStat(
+      away, "statistics_1h", type
+    );
+
+    const h2 = readStat(
+      home, "statistics_2h", type
+    );
+
+    const a2 = readStat(
+      away, "statistics_2h", type
+    );
+
+    if (
+      [h1, a1, h2, a2].every(
+        n => Number.isInteger(n) && n >= 0
+      ) &&
+      h1 + h2 === hFT &&
+      a1 + a2 === aFT
+    ) {
+      stats[key]["1T"] = {
+        home: h1,
+        away: a1
+      };
+
+      stats[key]["2T"] = {
+        home: h2,
+        away: a2
+      };
+    }
+  }
+
+  return { game, stats };
+}
+
+    
 function renderHistoryCounts() {
   const stored = readStorage(HISTORY_KEY);
   const history = Array.isArray(stored) ? stored : [];
