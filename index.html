@@ -1070,8 +1070,23 @@ function renderStudioProAnomalyBoard() {
     ).join(" ") +
     " Segnali statistici da validare.";
 
-  $("broadcastStartBtn").disabled = true;
+    broadcastPicks = [];
+  broadcastIndex = 0;
+
+  if ("speechSynthesis" in window) {
+    speechSynthesis.cancel();
+  }
+
+  activeSpeech = null;
+  $("presenterArt").classList.remove("speaking");
+
+  $("broadcastStartBtn").disabled = !picks.length;
+  $("broadcastNextBtn").disabled = true;
+  $("broadcastStopBtn").disabled = true;
+
   $("broadcastStartBtn").dataset.anomalyDisabled = "1";
+
+  return picks;
 }
 
 studioProAnomalyBtn.textContent =
@@ -3449,6 +3464,91 @@ function showBroadcastPick() {
   const pick = broadcastPicks[broadcastIndex];
   if (!pick) return;
 
+  // V6 STUDIO - DIRETTA ANOMALIE EXPERT
+  if (pick.displayMarket) {
+    const p = pick;
+
+    $("boardMode").textContent =
+      "DIRETTA EXPERT";
+
+    $("screenPicks").innerHTML = `
+      <div class="screen-pick">
+        <div>
+          <strong>
+            ${broadcastIndex + 1}.
+            ${safeString(p.home)} -
+            ${safeString(p.away)}
+          </strong>
+
+          <small style="color:#4ade80;">
+            ${safeString(p.displayMarket)}
+          </small>
+
+          <small>
+            Casa: ${safeString(p.homeHits)}/${safeString(p.homeSamples)}
+          </small>
+
+          <small>
+            Ospite: ${safeString(p.awayHits)}/${safeString(p.awaySamples)}
+          </small>
+
+          <small>
+            Campionato: ${p.leagueFrequency.toFixed(1)}%
+          </small>
+
+          <small>
+            Scostamento:
+            +${p.difference.toFixed(1)} punti %
+          </small>
+
+          <small>${safeString(p.source)}</small>
+        </div>
+
+        <div class="pct">
+          ${p.strength.toFixed(1)}%
+          <small>FREQ. STORICA</small>
+        </div>
+      </div>
+    `;
+
+    const presenter = {
+      coach: "Mister Pixel",
+      player: "Capitano Pixel",
+      analyst: "Maya Pixel"
+    }[state.presenter] || "Mister Pixel";
+
+    $("presenterSpeech").textContent =
+      "Sono " + presenter + ". " +
+      "Partita " + (broadcastIndex + 1) +
+      " di " + broadcastPicks.length + ". " +
+      p.home + " contro " + p.away + ". " +
+      "Anomalia statistica: " +
+      p.displayMarket + ". " +
+      "Frequenza storica " +
+      p.strength.toFixed(1) + " per cento. " +
+      "Campionato " +
+      p.leagueFrequency.toFixed(1) +
+      " per cento. " +
+      "Scostamento di " +
+      p.difference.toFixed(1) +
+      " punti percentuali. " +
+      "Il segnale deve essere validato.";
+
+    $("broadcastStartBtn").disabled = true;
+
+    $("broadcastNextBtn").disabled =
+      broadcastIndex >= broadcastPicks.length - 1;
+
+    $("broadcastStopBtn").disabled = false;
+
+    $("shownCount").textContent = 1;
+
+    $("voiceBtn").click();
+
+    return;
+  }
+
+    
   const { match, market } = pick;
 
   renderBoard({
@@ -3533,21 +3633,38 @@ $("presenterSpeech").textContent =
   $("voiceBtn").click();
 }
 
+    
 $("broadcastStartBtn").addEventListener("click", () => {
+
+  if (state.mode === "anomalies") {
+    broadcastPicks =
+      renderStudioProAnomalyBoard() || [];
+
+    if (!broadcastPicks.length) {
+      alert("Nessuna anomalia disponibile.");
+      return;
+    }
+
+    broadcastIndex = 0;
+    showBroadcastPick();
+    return;
+  }
+
   const result = calculate();
 
   if (!result.picks.length) {
-    alert("Nessuna partita supera i filtri selezionati.");
+    alert("Nessuna partita supera i filtri.");
     return;
   }
 
   broadcastPicks = result.picks.slice();
-  
-saveRealPicksToHistory(broadcastPicks);
-  
+
+  saveRealPicksToHistory(broadcastPicks);
+
   broadcastIndex = 0;
   showBroadcastPick();
 });
+    
 
 
 $("broadcastNextBtn").addEventListener("click", () => {
