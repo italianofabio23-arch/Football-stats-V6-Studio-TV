@@ -611,6 +611,116 @@ renderHistoryCounts();
     
 }
 
+/* V6 STUDIO - STORICO ANOMALIE EXPERT */
+
+const STUDIO_EXPERT_HISTORY_KEY =
+  "v6_studio_expert_anomalies_v1";
+
+function recordStudioExpertAnomalies(picks) {
+  try {
+    const history = JSON.parse(
+      localStorage.getItem(
+        STUDIO_EXPERT_HISTORY_KEY
+      ) || "[]"
+    );
+
+    if (!Array.isArray(history)) {
+      throw new Error("Storico non valido");
+    }
+
+    const existing = new Set(
+      history.map(x => x.id)
+    );
+
+    let added = 0;
+
+    for (const p of picks) {
+      const now = Date.now();
+      const kickoff = Date.parse(p.date || "");
+
+      if (
+        !Number.isSafeInteger(p.fixtureId) ||
+        p.fixtureId <= 0 ||
+        !Number.isFinite(kickoff) ||
+        kickoff <= now
+      ) continue;
+
+      const id = [
+        p.fixtureId,
+        p.category,
+        p.displayMarket
+      ].join("|");
+
+      if (existing.has(id)) continue;
+
+      history.push({
+        id,
+        fixtureId: p.fixtureId,
+        date: p.date,
+        home: p.home,
+        away: p.away,
+        category: p.category,
+        market: p.market,
+        displayMarket: p.displayMarket,
+        period: p.period || null,
+        source: p.source,
+        strength: p.strength,
+        leagueFrequency: p.leagueFrequency,
+        difference: p.difference,
+        homeHits: p.homeHits,
+        homeSamples: p.homeSamples,
+        awayHits: p.awayHits,
+        awaySamples: p.awaySamples,
+        leagueSamples: p.leagueSamples,
+        createdAt: new Date(now).toISOString(),
+        status: "pending",
+        won: null,
+        result: null
+      });
+
+      existing.add(id);
+      added++;
+    }
+
+    if (added > 0) {
+      localStorage.setItem(
+        STUDIO_EXPERT_HISTORY_KEY,
+        JSON.stringify(history)
+      );
+    }
+
+    const pending = history.filter(
+      x => x.status === "pending"
+    ).length;
+
+    const wins = history.filter(
+      x => x.status === "settled" &&
+        x.won === true
+    ).length;
+
+    const losses = history.filter(
+      x => x.status === "settled" &&
+        x.won === false
+    ).length;
+
+    $("historyPendingCount").textContent = pending;
+    $("historyWinCount").textContent = wins;
+    $("historyLoseCount").textContent = losses;
+
+    $("historyInfo").textContent =
+      "Storico V6 Studio Expert. " +
+      "Anomalie registrate: " + history.length +
+      ". Esiti verificati: " + (wins + losses);
+
+  } catch (error) {
+    console.warn("Studio Expert History:", error);
+
+    $("historyInfo").textContent =
+      "Errore storico Expert: " + error.message;
+  }
+}
+
+        
 /* V6 STUDIO TV - Contatori storico */
 function renderHistoryCounts() {
   const stored = readStorage(HISTORY_KEY);
@@ -1085,7 +1195,7 @@ function renderStudioProAnomalyBoard() {
   $("broadcastStopBtn").disabled = true;
 
   $("broadcastStartBtn").dataset.anomalyDisabled = "1";
-
+  recordStudioExpertAnomalies(picks);
   return picks;
 }
 
