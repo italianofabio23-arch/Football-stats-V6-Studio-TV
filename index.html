@@ -841,6 +841,114 @@ function recordStudioExpertAnomalies(picks) {
       });
     }
 
+    // V6 STUDIO - RIPRISTINO BACKUP EXPERT
+    if (!$("studioExpertRestore")) {
+      const box = document.createElement("div");
+
+      box.id = "studioExpertRestore";
+      box.style.marginTop = "15px";
+
+      box.innerHTML = `
+        <strong>📂 RIPRISTINA BACKUP EXPERT</strong>
+        <input type="file"
+          accept=".json,application/json"
+          style="width:100%;margin-top:10px;">
+      `;
+
+      $("studioExpertBackupBtn")
+        .insertAdjacentElement("afterend", box);
+
+      const input = box.querySelector("input");
+
+      input.addEventListener("change", async () => {
+        try {
+          const file = input.files[0];
+          if (!file) return;
+
+          const data = JSON.parse(
+            await file.text()
+          );
+
+          if (
+            data.format !== "v6-studio-expert-v1" ||
+            !Array.isArray(data.history)
+          ) {
+            throw new Error("Backup non valido");
+          }
+
+          const current = JSON.parse(
+            localStorage.getItem(
+              STUDIO_EXPERT_HISTORY_KEY
+            ) || "[]"
+          );
+
+          if (!Array.isArray(current)) {
+            throw new Error("Storico locale non valido");
+          }
+
+          const existing = new Set(
+            current.map(x => x.id)
+          );
+
+          let added = 0;
+
+          for (const x of data.history) {
+            if (
+              !x ||
+              !Number.isSafeInteger(x.fixtureId) ||
+              x.fixtureId <= 0 ||
+              !["goals", "corners", "cards"]
+                .includes(x.category) ||
+              typeof x.market !== "string" ||
+              typeof x.displayMarket !== "string" ||
+              x.id !== [
+                x.fixtureId,
+                x.category,
+                x.displayMarket
+              ].join("|") ||
+              !["pending", "settled"]
+                .includes(x.status) ||
+              !Number.isFinite(Date.parse(x.date)) ||
+              !Number.isFinite(Date.parse(x.createdAt)) ||
+              Date.parse(x.createdAt) >= Date.parse(x.date) ||
+              !Number.isFinite(x.strength) ||
+              x.strength < 75 ||
+              x.strength > 100 ||
+              !Number.isFinite(x.leagueFrequency) ||
+              x.leagueFrequency < 0 ||
+              x.leagueFrequency > 100 ||
+              !Number.isFinite(x.difference) ||
+              x.difference < 15 ||
+              (x.status === "settled" &&
+                typeof x.won !== "boolean")
+            ) continue;
+
+            if (existing.has(x.id)) continue;
+
+            current.push(x);
+            existing.add(x.id);
+            added++;
+          }
+
+          localStorage.setItem(
+            STUDIO_EXPERT_HISTORY_KEY,
+            JSON.stringify(current)
+          );
+
+          recordStudioExpertAnomalies([]);
+
+          alert("Anomalie recuperate: " + added);
+
+        } catch (error) {
+          alert("Errore backup: " + error.message);
+
+        } finally {
+          input.value = "";
+        }
+      });
+    }
+
+    
     
         
   } catch (error) {
