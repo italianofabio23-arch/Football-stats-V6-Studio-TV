@@ -4168,6 +4168,158 @@ state.count = 6;
 renderHistoryCounts();
 renderControls();
 sync();
+   
+/* V6 STUDIO - AGGIORNAMENTO AUTOMATICO ESITI */
+
+let studioExpertChecking = false;
+
+async function updateStudioExpertResults() {
+  if (studioExpertChecking || document.hidden) {
+    return;
+  }
+
+  studioExpertChecking = true;
+
+  try {
+    const now = Date.now();
+
+    const checkKey =
+      "v6_studio_expert_last_check_v1";
+
+    const lastCheck = Number(
+      localStorage.getItem(checkKey) || 0
+    );
+
+    if (now - lastCheck < 30 * 60 * 1000) {
+      return;
+    }
+
+    const history = readStorage(
+      STUDIO_EXPERT_HISTORY_KEY
+    );
+
+    if (!Array.isArray(history)) return;
+
+    const due = history.filter(x => {
+      const kickoff = Date.parse(x.date || "");
+      const created = Date.parse(x.createdAt || "");
+      const checked = Number(x.lastCheckedAt) || 0;
+
+      return (
+        x.status === "pending" &&
+        Number.isSafeInteger(x.fixtureId) &&
+        x.fixtureId > 0 &&
+        Number.isFinite(kickoff) &&
+        Number.isFinite(created) &&
+        created < kickoff &&
+        now >= kickoff + 2 * 60 * 60 * 1000 &&
+        now - checked >= 6 * 60 * 60 * 1000
+      );
+    }).sort((a, b) =>
+      (Number(a.lastCheckedAt) || 0) -
+      (Number(b.lastCheckedAt) || 0) ||
+      Date.parse(a.date) - Date.parse(b.date)
+    );
+
+    const ids = [...new Set(
+      due.map(x => x.fixtureId)
+    )].slice(0, 3);
+
+    if (!ids.length) return;
+
+    localStorage.setItem(checkKey, String(now));
+
+    for (const id of ids) {
+      const items = due.filter(
+        x => x.fixtureId === id
+      );
+
+      const needsStats = items.some(
+        x => x.category !== "goals"
+      );
+
+      let data = null;
+
+      try {
+        data = await fetchStudioExpertResultData(
+          id, needsStats
+        );
+      } catch (error) {
+        console.warn("Studio API:", id, error);
+      }
+
+      const latest = readStorage(
+        STUDIO_EXPERT_HISTORY_KEY
+      );
+
+      if (!Array.isArray(latest)) continue;
+
+      const selected = new Set(
+        items.map(x => x.id)
+      );
+
+      for (const item of latest) {
+        if (
+          item.status !== "pending" ||
+          item.fixtureId !== id ||
+          !selected.has(item.id)
+        ) continue;
+
+        item.lastCheckedAt = Date.now();
+
+        if (!data) continue;
+
+        const kickoff = Date.parse(
+          data.game?.fixture?.date || ""
+        );
+
+        const created = Date.parse(
+          item.createdAt || ""
+        );
+
+        if (
+          !Number.isFinite(kickoff) ||
+          !Number.isFinite(created) ||
+          created >= kickoff
+        ) continue;
+
+        const result = evaluateStudioExpertResult(
+          item, data.game, data.stats
+        );
+
+        if (!result) continue;
+
+        item.won = result.won;
+        item.result = result;
+        item.status = "settled";
+        item.settledAt = new Date().toISOString();
+      }
+
+      localStorage.setItem(
+        STUDIO_EXPERT_HISTORY_KEY,
+        JSON.stringify(latest)
+      );
+    }
+
+    if (state.mode === "anomalies") {
+      recordStudioExpertAnomalies([]);
+    }
+
+  } catch (error) {
+    console.warn("Studio Expert Results:", error);
+
+  } finally {
+    studioExpertChecking = false;
+  }
+}
+
+updateStudioExpertResults();
+
+setInterval(
+  updateStudioExpertResults,
+  30 * 60 * 1000
+);
+
     
   })();
   </script>
