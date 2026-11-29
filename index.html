@@ -788,6 +788,60 @@ function recordStudioExpertAnomalies(picks) {
       }).join("")}
     `;
 
+    // V6 STUDIO - BACKUP STORICO EXPERT
+    if (!$("studioExpertBackupBtn")) {
+      const btn = document.createElement("button");
+
+      btn.id = "studioExpertBackupBtn";
+      btn.type = "button";
+      btn.className = "action primary";
+      btn.style.width = "100%";
+      btn.style.marginTop = "12px";
+
+      btn.textContent =
+        "💾 SCARICA BACKUP STUDIO EXPERT";
+
+      panel.insertAdjacentElement("afterend", btn);
+
+      btn.addEventListener("click", () => {
+        const saved = readStorage(
+          STUDIO_EXPERT_HISTORY_KEY
+        );
+
+        if (!Array.isArray(saved) || !saved.length) {
+          alert("Storico Expert vuoto.");
+          return;
+        }
+
+        const data = JSON.stringify({
+          format: "v6-studio-expert-v1",
+          exportedAt: new Date().toISOString(),
+          history: saved
+        }, null, 2);
+
+        const blob = new Blob([data], {
+          type: "application/json"
+        });
+
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download =
+          "V6-Studio-Expert-" +
+          localDate(new Date()) + ".json";
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => {
+          URL.revokeObjectURL(url);
+        }, 2000);
+      });
+    }
+
+    
         
   } catch (error) {
     console.warn("Studio Expert History:", error);
