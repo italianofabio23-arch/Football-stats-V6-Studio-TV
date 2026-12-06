@@ -5364,6 +5364,180 @@ document.addEventListener(
 );
 
 v861AutoSync();
+    // V86.1 - AUTO SYNC GUARDIAN
+
+const v861Guardian =
+  document.createElement("section");
+
+v861Guardian.style.cssText =
+  "background:#101827;padding:14px;" +
+  "border:2px solid #22c55e;" +
+  "border-radius:14px;margin:15px 0;" +
+  "color:white;";
+
+v86Panel.before(v861Guardian);
+
+function v861GuardianRefresh() {
+
+  const now = Date.now();
+
+  const valid = v86ReadValidSelections()
+    .filter(item =>
+      Number.isFinite(item.frequency) &&
+      item.frequency >= 75 &&
+      item.frequency <= 100 &&
+      Number.isInteger(item.sampleSize) &&
+      item.sampleSize >= 6 &&
+      localDate(new Date(item.kickoff)) ===
+        state.date
+    );
+
+  const sources = [
+    [
+      "⚽ V6 PRO EXPERT",
+      "v6_studio_football_feed_v1",
+      ["football"]
+    ],
+    [
+      "🏀 V6 MULTISPORT",
+      "v6_studio_multisport_feed_v1",
+      ["basketball", "hockey", "baseball"]
+    ]
+  ];
+
+  const diagnostics = sources.map(
+    ([title, key, sports]) => {
+
+      const data = readStorage(key);
+
+      const rows = Array.isArray(data)
+        ? data.filter(item =>
+            item && sports.includes(item.sport)
+          )
+        : [];
+
+      const upcoming = rows.filter(item =>
+        Date.parse(item.kickoff) > now
+      );
+
+      const fresh = upcoming.filter(item =>
+        now - Date.parse(item.quoteAt) >= 0 &&
+        now - Date.parse(item.quoteAt) <
+          30 * 60 * 1000
+      );
+
+      const accepted = valid.filter(item =>
+        sports.includes(item.sport)
+      );
+
+      const status = !Array.isArray(data)
+        ? "⚪ Nessun dato ricevuto"
+        : accepted.length
+          ? "🟢 Segnali disponibili"
+          : "🟠 Nessun segnale idoneo";
+
+      return `
+        <div style="
+          background:#17263b;
+          padding:12px;
+          border-radius:10px;
+          margin:10px 0;">
+
+          <strong style="color:#38bdf8;">
+            ${title}
+          </strong>
+
+          <p>${status}</p>
+
+          Record ricevuti: ${rows.length}<br>
+          Eventi futuri: ${upcoming.length}<br>
+          Quote non scadute: ${fresh.length}<br>
+          Filtri superati oggi:
+          ${accepted.length}
+
+        </div>
+      `;
+    }
+  );
+
+  const referee =
+    readStorage("v86_studio_referee_feed_v1");
+
+  const age =
+    now - Date.parse(referee?.generatedAt);
+
+  const refereeValid =
+    referee?.format === "V86-REFEREE" &&
+    Array.isArray(referee.matches) &&
+    age >= 0 &&
+    age < 86400000;
+
+  const refereeRows = refereeValid
+    ? referee.matches.filter(item =>
+        item &&
+        Date.parse(item.kickoff) > now &&
+        localDate(new Date(item.kickoff)) ===
+          state.date
+      )
+    : [];
+
+  v861Guardian.innerHTML = `
+    <h3 style="color:#4ade80;text-align:center;">
+      🛡️ AUTO SYNC GUARDIAN
+    </h3>
+
+    <p>Data analizzata: ${safeString(state.date)}</p>
+
+    ${diagnostics.join("")}
+
+    <div style="
+      background:#17263b;
+      padding:12px;
+      border-radius:10px;">
+
+      <strong style="color:#fbbf24;">
+        🚩 V6 CORNER & CARDS
+      </strong>
+
+      <p>
+        ${!referee
+          ? "⚪ Nessun report ricevuto"
+          : refereeValid
+            ? "🟢 Report disponibile"
+            : "🟠 Report scaduto o non valido"}
+      </p>
+
+      Partite della data:
+      ${refereeRows.length}
+
+    </div>
+
+    <p style="color:#4ade80;">
+      🛡️ Chiamate API per sincronizzazione: 0
+    </p>
+
+    <small>
+      Ultimo controllo:
+      ${new Date().toLocaleTimeString("it-IT")}
+    </small>
+  `;
+}
+
+window.addEventListener(
+  "focus", v861GuardianRefresh
+);
+
+window.addEventListener(
+  "storage", v861GuardianRefresh
+);
+
+$("dateInput").addEventListener(
+  "change", v861GuardianRefresh
+);
+
+v861GuardianRefresh();
+
+setInterval(v861GuardianRefresh, 5000);
   })();
   </script>
 </body>
