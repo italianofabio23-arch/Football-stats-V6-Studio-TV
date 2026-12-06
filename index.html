@@ -5175,6 +5175,141 @@ $("dateInput").addEventListener(
 v86RefreshReferee();
 
 setInterval(v86RefreshReferee, 30000);
+    // V86 - CORNER & CARDS SELECTION CENTER
+
+const v86CornerPanel =
+  document.createElement("section");
+
+v86CornerPanel.style.cssText =
+  "background:#101827;padding:14px;" +
+  "border:1px solid #fbbf24;" +
+  "border-radius:14px;margin:15px 0;" +
+  "color:white;";
+
+v86RefPanel.before(v86CornerPanel);
+
+function v86RefreshCornerCards() {
+
+  const feed = readStorage(V86_REFEREE_KEY);
+
+  const now = Date.now();
+
+  const age =
+    now - Date.parse(feed?.generatedAt);
+
+  const matches =
+    Array.isArray(feed?.matches) &&
+    age >= 0 &&
+    age < 86400000
+      ? feed.matches : [];
+
+  const signals = matches.flatMap(m => {
+
+    if (
+      !m ||
+      !(Date.parse(m.kickoff) > now) ||
+      localDate(new Date(m.kickoff)) !==
+        state.date
+    ) return [];
+
+    return (Array.isArray(m.anomalies)
+      ? m.anomalies : [])
+      .filter(a =>
+        a &&
+        a.leagueConfirmed === true &&
+        a.homeN >= 8 &&
+        a.awayN >= 8 &&
+        a.leagueN >= 25 &&
+        Number.isFinite(a.frequency) &&
+        a.frequency >= 75 &&
+        a.frequency <= 100 &&
+        Number.isFinite(a.leagueGap) &&
+        a.leagueGap >= 15
+      )
+      .map(a => ({
+        ...a,
+        home: m.home,
+        away: m.away
+      }));
+  });
+
+  const groups = [
+    ["corner", "🚩 CORNER EXPERT"],
+    ["cartellini", "🟨 CARTELLINI EXPERT"]
+  ];
+
+  v86CornerPanel.innerHTML =
+    groups.map(([type, title]) => {
+
+      const rows = signals.filter(a =>
+        String(a.label || "")
+          .toLowerCase().includes(type)
+      ).sort((a, b) =>
+        b.frequency - a.frequency ||
+        b.leagueGap - a.leagueGap
+      ).slice(0, 6);
+
+      return `
+        <h3 style="color:#fbbf24;">
+          ${title}
+        </h3>
+
+        ${rows.length ? rows.map(a => `
+          <div style="
+            background:#17263b;
+            padding:12px;
+            margin:10px 0;
+            border-radius:10px;">
+
+            <strong>
+              ${safeString(a.home)} -
+              ${safeString(a.away)}
+            </strong>
+
+            <p style="color:#38bdf8;">
+              ${safeString(a.label)}
+            </p>
+
+            Frequenza storica:
+            ${a.frequency}%<br>
+
+            Campione casa: ${Number(a.homeN)}<br>
+
+            Campione ospite: ${Number(a.awayN)}<br>
+
+            Campionato: ${Number(a.leagueN)} gare<br>
+
+            Differenza dal campionato:
+            +${a.leagueGap} punti %<br>
+
+            <small style="color:#fbbf24;">
+              Anomalia osservata.
+              Quota non verificata.
+            </small>
+
+          </div>
+        `).join("") :
+        "<p>Nessuna anomalia confermata.</p>"}
+
+        <hr style="border-color:#374151;">
+      `;
+
+    }).join("");
+}
+
+$("v86RefFile").addEventListener(
+  "change", () => {
+    setTimeout(v86RefreshCornerCards, 500);
+  }
+);
+
+$("dateInput").addEventListener(
+  "change", v86RefreshCornerCards
+);
+
+v86RefreshCornerCards();
+
+setInterval(v86RefreshCornerCards, 30000);
   })();
   </script>
 </body>
