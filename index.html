@@ -4962,6 +4962,219 @@ $("v86MultiFile").onchange = async event => {
 v86RefreshMultiStatus();
 
 setInterval(v86RefreshMultiStatus, 30000); 
+    // V86 - RED CARD PENALTY VAR CENTER
+
+const V86_REFEREE_KEY =
+  "v86_studio_referee_feed_v1";
+
+const v86RefPanel = document.createElement("section");
+
+v86RefPanel.style.cssText =
+  "background:#101827;padding:14px;" +
+  "border:2px solid #ef4444;" +
+  "border-radius:14px;margin:18px 0;" +
+  "color:white;";
+
+v86RefPanel.innerHTML = `
+  <h3 style="color:#f87171;text-align:center;">
+    🚨 REFEREE EXPERT CENTER
+  </h3>
+
+  <button type="button"
+    class="action"
+    id="v86RefImportBtn">
+    📥 IMPORTA CORNER & REFEREE
+  </button>
+
+  <input type="file"
+    id="v86RefFile"
+    accept=".json,application/json"
+    hidden>
+
+  <div id="v86RefResults"></div>
+`;
+
+v86Panel.after(v86RefPanel);
+
+function v86RefRate(value, sample) {
+  if (
+    !Number.isInteger(sample) ||
+    sample < 8 ||
+    !Number.isFinite(value) ||
+    value < 0 ||
+    value > 100
+  ) return "Dati insufficienti";
+
+  return value.toFixed(1) +
+    "% (" + sample + " gare)";
+}
+
+function v86RefreshReferee() {
+
+  const feed = readStorage(V86_REFEREE_KEY);
+
+  const age =
+    Date.now() - Date.parse(feed?.generatedAt);
+
+  const rows =
+    Array.isArray(feed?.matches) &&
+    age >= 0 &&
+    age < 86400000
+      ? feed.matches.filter(item =>
+          item &&
+          Date.parse(item.kickoff) > Date.now() &&
+          localDate(new Date(item.kickoff)) ===
+            state.date
+        )
+      : [];
+
+  $("v86RefResults").innerHTML =
+    rows.length ? rows.map(item => {
+
+      const r = item.redCardAnalysis || {};
+      const p = item.penaltyVar || {};
+
+      return `
+        <div style="
+          background:#17263b;
+          padding:12px;
+          border-radius:10px;
+          margin:12px 0;">
+
+          <strong>
+            ${safeString(item.home)} -
+            ${safeString(item.away)}
+          </strong>
+
+          <p>Arbitro:
+            ${safeString(item.refereeName || "N/D")}
+          </p>
+
+          <h4 style="color:#f87171;">
+            🟥 ESPULSIONI
+          </h4>
+
+          Partite con almeno un rosso:<br>
+
+          Storico casa:
+          ${v86RefRate(r.home?.redRate,
+            r.home?.sampleSize)}<br>
+
+          Storico ospite:
+          ${v86RefRate(r.away?.redRate,
+            r.away?.sampleSize)}<br>
+
+          Arbitro:
+          ${v86RefRate(r.referee?.redRate,
+            r.referee?.sampleSize)}<br>
+
+          Campionato:
+          ${v86RefRate(r.league?.redRate,
+            r.league?.sampleSize)}
+
+          <hr>
+
+          <h4 style="color:#fbbf24;">
+            ⚽ RIGORI
+          </h4>
+
+          Rigori battuti:
+          ${v86RefRate(p.penaltyRate,
+            p.sampleSize)}<br>
+
+          Rigori segnati:
+          ${v86RefRate(p.penaltyScoredRate,
+            p.sampleSize)}<br>
+
+          Rigori sbagliati:
+          ${v86RefRate(p.penaltyMissedRate,
+            p.sampleSize)}
+
+          <hr>
+
+          <h4 style="color:#38bdf8;">
+            📺 VAR
+          </h4>
+
+          Eventi VAR documentati:
+          ${v86RefRate(p.varRate,
+            p.sampleSize)}<br>
+
+          Rigori confermati:
+          ${v86RefRate(p.varPenaltyRate,
+            p.sampleSize)}<br>
+
+          Rigori annullati:
+          ${v86RefRate(p.varCancelledRate,
+            p.sampleSize)}
+
+          <p style="font-size:11px;color:#94a3b8;">
+            Frequenze storiche osservate.
+            Copertura eventi da verificare.
+            Non sono probabilità di vincita.
+          </p>
+
+        </div>
+      `;
+
+    }).join("") : `
+      <p style="color:#f87171;">
+        🟥 Espulsioni: in attesa di dati
+      </p>
+      <p style="color:#fbbf24;">
+        ⚽ Rigori: in attesa di dati
+      </p>
+      <p style="color:#38bdf8;">
+        📺 VAR: in attesa di dati
+      </p>
+    `;
+}
+
+$("v86RefImportBtn").onclick = () => {
+  $("v86RefFile").click();
+};
+
+$("v86RefFile").onchange = async event => {
+  const file = event.target.files?.[0];
+
+  if (!file) return;
+
+  try {
+    if (file.size > 2000000) {
+      throw new Error("File troppo grande");
+    }
+
+    const feed = JSON.parse(await file.text());
+
+    if (
+      feed.format !== "V86-REFEREE" ||
+      feed.source !== "V6 CORNER & CARDS" ||
+      !Array.isArray(feed.matches)
+    ) {
+      throw new Error("Formato non compatibile");
+    }
+
+    if (!writeStorage(V86_REFEREE_KEY, feed)) {
+      throw new Error("Salvataggio non riuscito");
+    }
+
+    v86RefreshReferee();
+
+  } catch (error) {
+    alert("Referee Expert: " + error.message);
+
+  } finally {
+    event.target.value = "";
+  }
+};
+
+$("dateInput").addEventListener(
+  "change", v86RefreshReferee
+);
+
+v86RefreshReferee();
+
+setInterval(v86RefreshReferee, 30000);
   })();
   </script>
 </body>
