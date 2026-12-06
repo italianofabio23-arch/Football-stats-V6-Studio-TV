@@ -4616,36 +4616,63 @@ v86Panel.innerHTML = `
 $("marketInfo").after(v86Panel);
 
 function v86ReadValidSelections() {
-    const multi = readStorage(V86_MULTI_KEY);
+
+  const multi = readStorage(V86_MULTI_KEY);
 
   const football = readStorage(
     "v6_studio_football_feed_v1"
   );
 
   const stored = [
-    ...(Array.isArray(multi) ? multi : []),
-    ...(Array.isArray(football) ? football : [])
+    ...(Array.isArray(multi)
+      ? multi.filter(item =>
+          item &&
+          item.source === "V6 MULTISPORT EXPERT" &&
+          ["basketball", "hockey", "baseball"]
+            .includes(item.sport)
+        )
+      : []),
+
+    ...(Array.isArray(football)
+      ? football.filter(item =>
+          item &&
+          item.source === "V6 PRO EXPERT" &&
+          item.sport === "football" &&
+          item.statisticalValidated === true &&
+          item.sampleSize >= 50
+        )
+      : [])
   ];
 
   const now = Date.now();
 
   return stored.filter(item =>
-    item &&
     item.validated === true &&
-    ["football", "basketball", "hockey", "baseball"]
-      .includes(item.sport) &&
     item.home &&
     item.away &&
     item.market &&
     item.fixtureId != null &&
     item.quoteSource === "manual" &&
+
+    Number.isFinite(item.frequency) &&
+    item.frequency >= 75 &&
+    item.frequency <= 100 &&
+
+    Number.isInteger(item.sampleSize) &&
+    item.sampleSize >= 6 &&
+
     Number.isFinite(item.odds) &&
     item.odds >= 1.25 &&
+    item.odds <= 2.30 &&
+
     Number.isFinite(item.reference) &&
     item.reference > 0 &&
     item.reference <= 100 &&
+
     item.reference - 100 / item.odds >= 5 &&
+
     Date.parse(item.kickoff) > now &&
+
     now - Date.parse(item.quoteAt) >= 0 &&
     now - Date.parse(item.quoteAt) <
       30 * 60 * 1000
