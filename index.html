@@ -5310,6 +5310,60 @@ $("dateInput").addEventListener(
 v86RefreshCornerCards();
 
 setInterval(v86RefreshCornerCards, 30000);
+    // V86.1 - STUDIO AUTOMATIC SYNC
+
+const v861SyncKeys = [
+  "v6_studio_football_feed_v1",
+  "v6_studio_multisport_feed_v1",
+  "v86_studio_referee_feed_v1"
+];
+
+function v861AutoSync() {
+
+  try {
+
+    v86RefreshMultiStatus();
+    v86RefreshReferee();
+    v86RefreshCornerCards();
+
+  } catch (error) {
+
+    console.warn(
+      "V86.1 Automatic Sync:", error
+    );
+  }
+}
+
+window.addEventListener("storage", event => {
+
+  if (
+    event.key === null ||
+    v861SyncKeys.includes(event.key)
+  ) {
+    v861AutoSync();
+  }
+
+});
+
+window.addEventListener(
+  "focus", v861AutoSync
+);
+
+window.addEventListener(
+  "pageshow", v861AutoSync
+);
+
+document.addEventListener(
+  "visibilitychange", () => {
+
+    if (!document.hidden) {
+      v861AutoSync();
+    }
+
+  }
+);
+
+v861AutoSync();
   })();
   </script>
 </body>
