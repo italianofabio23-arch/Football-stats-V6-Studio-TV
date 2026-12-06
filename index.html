@@ -4803,6 +4803,98 @@ function v86RefreshMultiStatus() {
       `;
 
     }).join("");
+  // V86 - MASTER MULTISPORT ENGINE
+
+const masterPool = v86UniqueMatches(
+  selections.filter(item =>
+    item.odds >= 1.25 &&
+    item.odds < 1.50
+  ), 100
+);
+
+const master = [];
+const usedSports = new Set();
+
+for (const item of masterPool) {
+
+  if (usedSports.has(item.sport)) {
+    continue;
+  }
+
+  master.push(item);
+  usedSports.add(item.sport);
+
+  if (master.length >= 4) break;
+}
+
+const masterOdds = master.reduce(
+  (total, item) => total * item.odds, 1
+);
+
+const sportIcons = {
+  football: "⚽ CALCIO",
+  basketball: "🏀 BASKET",
+  hockey: "🏒 HOCKEY",
+  baseball: "⚾ BASEBALL"
+};
+
+$("v86MultiResults").innerHTML += `
+  <section style="
+    background:#211e13;
+    border:2px solid #eab308;
+    border-radius:14px;
+    padding:14px;
+    margin:18px 0;
+    color:white;">
+
+    <h3 style="
+      color:#facc15;
+      text-align:center;">
+      🏆 MULTIPLA MASTER MULTISPORT
+    </h3>
+
+    <p style="text-align:center;">
+      Simulazione combinata Expert
+    </p>
+
+    ${master.length >= 2
+      ? master.map(item => `
+          <h4 style="color:#facc15">
+            ${sportIcons[item.sport]}
+          </h4>
+          ${v86SelectionRow(item)}
+        `).join("") +
+        `<div style="
+          background:#17263b;
+          padding:15px;
+          border-radius:10px;
+          text-align:center;">
+
+          <p>QUOTA COMBINATA TEORICA</p>
+
+          <strong style="
+            color:#facc15;
+            font-size:32px;">
+            ${masterOdds.toFixed(2)}
+          </strong>
+
+          <p>Sport inclusi: ${master.length}</p>
+
+        </div>`
+      : `<p style="color:#94a3b8">
+          Selezioni insufficienti per una
+          combinazione multisport.
+        </p>`
+    }
+
+    <small style="color:#fbbf24;">
+      Simulazione senza denaro reale.
+      Quote da riconfermare.
+      Nessuna garanzia di vincita.
+    </small>
+
+  </section>
+`;
 }
 
 $("dateInput").addEventListener(
