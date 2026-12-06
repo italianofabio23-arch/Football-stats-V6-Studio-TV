@@ -4598,7 +4598,7 @@ v86Panel.innerHTML = `
   <button type="button"
     class="action"
     id="v86ImportBtn">
-    📥 IMPORTA SELEZIONI MULTISPORT
+    📥 IMPORTA SELEZIONI V6 PRO / MULTISPORT
   </button>
 
   <input type="file"
@@ -4616,15 +4616,23 @@ v86Panel.innerHTML = `
 $("marketInfo").after(v86Panel);
 
 function v86ReadValidSelections() {
-  const stored = readStorage(V86_MULTI_KEY);
-  const now = Date.now();
+    const multi = readStorage(V86_MULTI_KEY);
 
-  if (!Array.isArray(stored)) return [];
+  const football = readStorage(
+    "v6_studio_football_feed_v1"
+  );
+
+  const stored = [
+    ...(Array.isArray(multi) ? multi : []),
+    ...(Array.isArray(football) ? football : [])
+  ];
+
+  const now = Date.now();
 
   return stored.filter(item =>
     item &&
     item.validated === true &&
-    ["basketball", "hockey", "baseball"]
+    ["football", "basketball", "hockey", "baseball"]
       .includes(item.sport) &&
     item.home &&
     item.away &&
@@ -4722,7 +4730,8 @@ function v86RefreshMultiStatus() {
         selections.length
       : "Nessuna selezione valida per la data.";
 
-  const sports = [
+    const sports = [
+    ["football", "⚽ CALCIO"],
     ["basketball", "🏀 BASKET"],
     ["hockey", "🏒 HOCKEY"],
     ["baseball", "⚾ BASEBALL"]
@@ -4816,18 +4825,35 @@ $("v86MultiFile").onchange = async event => {
 
     const data = JSON.parse(await file.text());
 
+        const sources = {
+      "V6 MULTISPORT EXPERT": V86_MULTI_KEY,
+      "V6 PRO EXPERT": "v6_studio_football_feed_v1"
+    };
+
+    const storageKey = sources[data.source];
+
     if (
       data.version !== "V86" ||
-      data.source !== "V6 MULTISPORT EXPERT" ||
+      !Object.hasOwn(sources, data.source) ||
       !Array.isArray(data.selections)
     ) {
-      throw new Error("Formato Multisport non valido");
+      throw new Error("Formato V86 non valido");
     }
 
-    if (!writeStorage(
-      V86_MULTI_KEY,
-      data.selections.slice(0, 100)
-    )) {
+    const allowedSports =
+      data.source === "V6 PRO EXPERT"
+        ? ["football"]
+        : ["basketball", "hockey", "baseball"];
+
+    const selections = data.selections
+      .filter(item =>
+        item &&
+        item.source === data.source &&
+        allowedSports.includes(item.sport)
+      )
+      .slice(0, 100);
+
+    if (!writeStorage(storageKey, selections)) {
       throw new Error("Salvataggio non riuscito");
     }
 
