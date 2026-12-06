@@ -4578,7 +4578,126 @@ setInterval(
   30 * 60 * 1000
 );
 
-    
+   // V86 - MULTISPORT IMPORT ENGINE
+
+const V86_MULTI_KEY =
+  "v6_studio_multisport_feed_v1";
+
+const v86Panel = document.createElement("section");
+
+v86Panel.style.cssText =
+  "background:#101d30;padding:14px;" +
+  "border:1px solid #38bdf8;" +
+  "border-radius:14px;margin:15px 0;";
+
+v86Panel.innerHTML = `
+  <h3 style="color:#38bdf8">
+    📺 MULTISPORT SELECTION CENTER
+  </h3>
+
+  <button type="button"
+    class="action"
+    id="v86ImportBtn">
+    📥 IMPORTA SELEZIONI MULTISPORT
+  </button>
+
+  <input type="file"
+    id="v86MultiFile"
+    accept=".json,application/json"
+    hidden>
+
+  <p id="v86MultiStatus">
+    In attesa di sincronizzazione.
+  </p>
+
+  <div id="v86MultiResults"></div>
+`;
+
+$("marketInfo").after(v86Panel);
+
+function v86ReadValidSelections() {
+  const stored = readStorage(V86_MULTI_KEY);
+  const now = Date.now();
+
+  if (!Array.isArray(stored)) return [];
+
+  return stored.filter(item =>
+    item &&
+    item.validated === true &&
+    ["basketball", "hockey", "baseball"]
+      .includes(item.sport) &&
+    item.home &&
+    item.away &&
+    item.market &&
+    item.fixtureId != null &&
+    item.quoteSource === "manual" &&
+    Number.isFinite(item.odds) &&
+    item.odds >= 1.25 &&
+    Number.isFinite(item.reference) &&
+    item.reference > 0 &&
+    item.reference <= 100 &&
+    item.reference - 100 / item.odds >= 5 &&
+    Date.parse(item.kickoff) > now &&
+    now - Date.parse(item.quoteAt) >= 0 &&
+    now - Date.parse(item.quoteAt) <
+      30 * 60 * 1000
+  );
+}
+
+function v86RefreshMultiStatus() {
+  const selections = v86ReadValidSelections();
+
+  $("v86MultiStatus").textContent =
+    selections.length
+      ? "🟢 Selezioni importate valide: " +
+        selections.length
+      : "⚪ Nessuna selezione valida disponibile.";
+}
+
+$("v86ImportBtn").onclick = () => {
+  $("v86MultiFile").click();
+};
+
+$("v86MultiFile").onchange = async event => {
+  const file = event.target.files?.[0];
+
+  if (!file) return;
+
+  try {
+    if (file.size > 2000000) {
+      throw new Error("File troppo grande");
+    }
+
+    const data = JSON.parse(await file.text());
+
+    if (
+      data.version !== "V86" ||
+      data.source !== "V6 MULTISPORT EXPERT" ||
+      !Array.isArray(data.selections)
+    ) {
+      throw new Error("Formato Multisport non valido");
+    }
+
+    if (!writeStorage(
+      V86_MULTI_KEY,
+      data.selections.slice(0, 100)
+    )) {
+      throw new Error("Salvataggio non riuscito");
+    }
+
+    v86RefreshMultiStatus();
+
+  } catch (error) {
+    alert("Importazione V86: " + error.message);
+
+  } finally {
+    event.target.value = "";
+  }
+};
+
+v86RefreshMultiStatus();
+
+setInterval(v86RefreshMultiStatus, 30000); 
   })();
   </script>
 </body>
