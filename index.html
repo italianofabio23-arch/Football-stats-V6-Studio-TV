@@ -5813,6 +5813,62 @@ if (game.sport === "football") {
   rate(ref?.penaltyVar,
     "varPenaltyRate", "📺 Rigore confermato dal VAR", true);
 
+// V90 - INCROCIO DISCIPLINARE
+for (const period of ["FT", "1T", "2T"]) {
+  const stats = ref?.refereePeriods?.[period]?.total?.yellow;
+  const valid = Number.isInteger(stats?.n) &&
+    stats.n >= 8 && Number.isFinite(stats.mean) &&
+    stats.mean >= 0;
+  line("🟨 Media gialli arbitro " + period + ": " +
+    (valid ? stats.mean.toFixed(2) + " (" +
+      stats.n + " gare)" : "dati insufficienti"));
+}
+
+for (const [label, group, key, events] of [
+  ["🟥 Gare con rosso", ref?.redCardAnalysis, "redRate", false],
+  ["⚽ Gare con rigore battuto", ref?.penaltyVarAnalysis, "penaltyRate", true],
+  ["📺 Gare con evento VAR", ref?.penaltyVarAnalysis, "varRate", true],
+  ["📺 Gare con rigore confermato VAR", ref?.penaltyVarAnalysis, "varPenaltyRate", true]
+]) {
+  line(label + " — confronto storico");
+
+  const validRate = (p, min) =>
+    p?.sufficientData === true &&
+    Number.isInteger(p.sampleSize) && p.sampleSize >= min &&
+    Number.isFinite(p[key]) && p[key] >= 0 && p[key] <= 100 &&
+    (!events || (Number.isInteger(p.requestedSample) &&
+      p.requestedSample >= p.sampleSize &&
+      p.sampleSize / p.requestedSample >= 0.8));
+
+  for (const [side, name, min] of [
+    ["home", "Casa", 8],
+    ["away", "Trasferta", 8],
+    ["league", "Campionato", 25]
+  ]) {
+    const p = group?.[side];
+    line(name + ": " + (validRate(p, min)
+      ? p[key].toFixed(1) + "% (" + p.sampleSize + " gare)"
+      : "dati insufficienti"));
+  }
+
+  if (validRate(group?.home, 8) &&
+      validRate(group?.away, 8) &&
+      validRate(group?.league, 25)) {
+    const gap = Math.min(group.home[key], group.away[key]) -
+      group.league[key];
+
+    line("Scostamento minimo: " + (gap > 0 ? "+" : "") +
+      gap.toFixed(1) + " punti %");
+
+    line(gap >= 15
+      ? "Tendenza storica da approfondire."
+      : "Scostamento sotto la soglia di 15 punti.");
+  }
+}
+
+line("VAR: eventi registrati, non necessariamente revisioni al monitor.");
+
+  
   line("Frequenze storiche arbitrali, non previsioni.");
   card.appendChild(panel);
 }
