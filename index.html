@@ -4757,7 +4757,7 @@ function v86SelectionRow(item) {
 
       <p style="color:#38bdf8">
         ${safeString(item.market)}
-      </p>
+          </p>
 
       Frequenza storica: ${item.frequency}%<br>
       Campione: ${item.sampleSize}<br>
@@ -5757,6 +5757,67 @@ card.appendChild(section);
     
   }
 
+// V90 - PROFILO ARBITRO
+if (game.sport === "football") {
+  const feed = readStorage("v86_studio_referee_feed_v1");
+  const age = Date.now() - Date.parse(feed?.generatedAt);
+
+  const ref = feed?.format === "V86-REFEREE" &&
+    feed.source === "V6 CORNER & CARDS" &&
+    age >= 0 && age < 86400000 &&
+    Array.isArray(feed.matches)
+    ? feed.matches.find(m =>
+        String(m.fixtureId) === String(game.fixtureId) &&
+        Date.parse(m.kickoff) === Date.parse(game.date))
+    : null;
+
+  const panel = document.createElement("section");
+  panel.style.cssText =
+    "border-top:1px solid #34516a;padding:10px 0;";
+
+  const h = document.createElement("h4");
+  h.textContent = "👤 PROFILO ARBITRO";
+  h.style.color = "#59d8eb";
+  panel.appendChild(h);
+
+  const line = value => {
+    const p = document.createElement("p");
+    p.textContent = value;
+    panel.appendChild(p);
+  };
+
+  line(ref?.refereeName || "Arbitro non disponibile");
+
+  const rate = (profile, key, label, events = false) => {
+    const n = profile?.sampleSize;
+    const requested = profile?.requestedSample;
+    const value = profile?.[key];
+
+    const valid = profile?.sufficientData === true &&
+      Number.isInteger(n) && n >= 8 &&
+      Number.isFinite(value) && value >= 0 && value <= 100 &&
+      (!events || (Number.isInteger(requested) &&
+        requested >= n && n / requested >= 0.8));
+
+    line(label + ": " + (valid
+      ? value.toFixed(1) + "% (" + n + " gare)"
+      : "dati insufficienti"));
+  };
+
+  rate(ref?.redCardAnalysis?.referee,
+    "redRate", "🟥 Gare con almeno un rosso");
+  rate(ref?.penaltyVar,
+    "penaltyRate", "⚽ Gare con rigore battuto", true);
+  rate(ref?.penaltyVar,
+    "varRate", "📺 Gare con evento VAR", true);
+  rate(ref?.penaltyVar,
+    "varPenaltyRate", "📺 Rigore confermato dal VAR", true);
+
+  line("Frequenze storiche arbitrali, non previsioni.");
+  card.appendChild(panel);
+}
+
+  
   list.appendChild(card);
 }
 
