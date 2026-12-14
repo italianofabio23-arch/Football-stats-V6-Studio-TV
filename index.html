@@ -5964,7 +5964,34 @@ if (game.sport === "football") {
     p.textContent = value;
     panel.appendChild(p);
   };
+// V90.8.1 - DISCIPLINARY DIAGNOSTIC
+let disciplineStatus = "";
 
+if (!feed) {
+  disciplineStatus = "🔴 Report Corner assente";
+} else if (
+  feed.format !== "V86-REFEREE" ||
+  feed.source !== "V6 CORNER & CARDS" ||
+  !Array.isArray(feed.matches)
+) {
+  disciplineStatus = "🟠 Report incompatibile";
+} else if (!(age >= 0 && age < 86400000)) {
+  disciplineStatus = "🟠 Report scaduto o data non valida";
+} else if (!ref) {
+  disciplineStatus =
+    "🟠 Partita non presente nel report Corner";
+} else {
+  disciplineStatus =
+    "🟢 Profilo disciplinare ricevuto";
+}
+
+line(disciplineStatus);
+
+line("Partite nel report Corner: " +
+  (Array.isArray(feed?.matches)
+    ? feed.matches.length : 0));
+
+line("ID partita: " + game.fixtureId);
   line(ref?.refereeName || "Arbitro non disponibile");
 
   const rate = (profile, key, label, events = false) => {
