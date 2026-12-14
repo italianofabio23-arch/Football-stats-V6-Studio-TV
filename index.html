@@ -5699,11 +5699,62 @@ for (const game of [...fixtures.values()].sort((a,b) =>
   card.appendChild(info);
 
   for (const item of game.items.values()) {
-    const p = document.createElement("p");
-    p.textContent = item.source + " | " + item.label +
-      (item.period ? " | " + item.period : "") +
-      " — solo studio";
-    card.appendChild(p);
+    
+const section = document.createElement("section");
+section.style.cssText =
+  "border-top:1px solid #34516a;padding:10px 0;";
+
+const name = document.createElement("strong");
+name.style.color = "#fbbf24";
+name.textContent = item.label +
+  (item.period ? " | " + item.period : "");
+section.appendChild(name);
+
+const addLine = (value) => {
+  const p = document.createElement("p");
+  p.textContent = value;
+  section.appendChild(p);
+};
+
+const pct = v => Number.isFinite(v) && v >= 0 && v <= 100
+  ? v.toFixed(1) + "%" : "n.d.";
+
+const sample = n => Number.isInteger(n) && n > 0
+  ? n + " partite" : "campione n.d.";
+
+addLine(item.source + " | Frequenze storiche");
+
+for (const [label, frequency, hits, n] of [
+  ["Casa", item.homeFrequency, item.homeHits, item.homeSamples],
+  ["Trasferta", item.awayFrequency, item.awayHits, item.awaySamples]
+]) {
+  const rate = Number.isFinite(frequency) ? frequency :
+    Number.isInteger(hits) && Number.isInteger(n) &&
+    n > 0 && hits >= 0 && hits <= n ? 100 * hits / n : null;
+
+  addLine(label + ": " + pct(rate) + " (" + sample(n) + ")");
+}
+
+if (Number.isFinite(item.strength))
+  addLine("Frequenza minima riportata: " + pct(item.strength));
+
+addLine("Campionato: " + pct(item.leagueFrequency) +
+  " (" + sample(item.leagueSamples) + ")");
+
+if (Number.isFinite(item.difference))
+  addLine("Scostamento: " +
+    (item.difference > 0 ? "+" : "") +
+    item.difference.toFixed(1) + " punti %");
+
+if (Number.isFinite(item.h2hFrequency))
+  addLine("Scontri diretti: " + pct(item.h2hFrequency) +
+    " (" + sample(item.h2hSamples) + ")");
+
+addLine(item.reason || "Dato storico da approfondire.");
+addLine("Solo studio — nessuna probabilità validata.");
+
+card.appendChild(section);
+    
   }
 
   list.appendChild(card);
