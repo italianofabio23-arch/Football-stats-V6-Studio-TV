@@ -6368,6 +6368,163 @@ if (!$("voiceBtn").dataset.v90Connected) {
     }
   }, true);
 }
+  // V90.10 - LABORATORY LIVE BROADCAST
+if (!tvStudy.v90Live) {
+  const live = {
+    active: false,
+    index: 0,
+    entries: [],
+    full: ""
+  };
+
+  const start = $("broadcastStartBtn");
+  const next = $("broadcastNextBtn");
+  const stop = $("broadcastStopBtn");
+
+  live.show = () => {
+    const entry = live.entries[live.index];
+    if (!entry) return;
+
+    const game = entry.game;
+
+    for (const row of tvStudy.querySelectorAll(".screen-pick")) {
+      row.style.display =
+        row === entry.row ? "block" : "none";
+    }
+
+    $("boardMode").textContent = "DIRETTA LAB";
+    tvStudy.firstElementChild.textContent =
+      "🔴 LABORATORY " +
+      (live.index + 1) + "/" + live.entries.length;
+
+    const market = [...game.items.values()][0];
+
+    let speech =
+      "Partita " + (live.index + 1) +
+      " di " + live.entries.length + ". " +
+      game.home + " contro " + game.away + ". ";
+
+    if (market) {
+      speech += "Mercato analizzato: " +
+        market.label + " " +
+        (market.period || "") + ". ";
+
+      if (Number.isFinite(market.difference) &&
+          Math.abs(market.difference) <= 100) {
+        speech += "Scostamento storico riportato: " +
+          market.difference.toFixed(1) +
+          " punti percentuali. ";
+      }
+    }
+
+    speech += "Solo studio statistico. " +
+      "Nessuna probabilità futura validata.";
+
+    tvStudy.dataset.bulletin = speech;
+    $("presenterSpeech").textContent = speech;
+
+    start.disabled = true;
+    next.disabled =
+      live.index >= live.entries.length - 1;
+    stop.disabled = false;
+
+    $("voiceBtn").click();
+  };
+
+  live.finish = (refresh = false) => {
+    if (!live.active) return;
+
+    live.active = false;
+
+    if ("speechSynthesis" in window) {
+      speechSynthesis.cancel();
+    }
+
+    activeSpeech = null;
+    $("presenterArt").classList.remove("speaking");
+
+    tvScreen.style.display = live.oldDisplay;
+
+    if ($("boardMode").textContent === "DIRETTA LAB") {
+      $("boardMode").textContent = live.oldMode;
+    }
+
+    start.disabled = false;
+    next.disabled = true;
+    stop.disabled = true;
+
+    if (!refresh) {
+      tvStudy.firstElementChild.textContent =
+        "🔬 LABORATORY TV";
+
+      for (const row of tvStudy.querySelectorAll(".screen-pick")) {
+        row.style.display = "block";
+      }
+
+      tvStudy.dataset.bulletin = live.full;
+      $("presenterSpeech").textContent =
+        "🎙️ " + live.full;
+    }
+  };
+
+  start.addEventListener("click", e => {
+    if (!live.entries.length ||
+        state.mode === "demo") return;
+
+    e.stopImmediatePropagation();
+
+    broadcastPicks = [];
+    broadcastIndex = 0;
+
+    live.active = true;
+    live.index = 0;
+    live.oldDisplay = tvScreen.style.display;
+    live.oldMode = $("boardMode").textContent;
+
+    tvScreen.style.display = "none";
+
+    live.show();
+  }, true);
+
+  next.addEventListener("click", e => {
+    if (!live.active) return;
+
+    e.stopImmediatePropagation();
+
+    if (live.index + 1 < live.entries.length) {
+      live.index++;
+      live.show();
+    }
+  }, true);
+
+  stop.addEventListener("click", e => {
+    if (!live.active) return;
+
+    e.stopImmediatePropagation();
+    live.finish();
+  }, true);
+
+  tvStudy.v90Live = live;
+}
+
+const live = tvStudy.v90Live;
+
+live.finish(true);
+
+const tvRows = [...tvStudy.querySelectorAll(".screen-pick")];
+
+live.entries = games.slice(0, limit).map(
+  (game, i) => ({game, row: tvRows[i]})
+).filter(entry => entry.row);
+
+live.full = tvStudy.dataset.bulletin;
+
+if (live.entries.length && state.mode !== "demo") {
+  $("broadcastStartBtn").disabled = false;
+} else if (state.mode === "anomalies") {
+  $("broadcastStartBtn").disabled =
+    !tvScreen.querySelector(".screen-pick");
+      }
     }
 }
 
