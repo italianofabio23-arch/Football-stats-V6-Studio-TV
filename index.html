@@ -6311,6 +6311,63 @@ row.appendChild(tag);
   const note = document.createElement("small");
   note.textContent = "Solo studio - non approvate";
   tvStudy.appendChild(note);
+  // V90.9 - LABORATORY BULLETIN
+const bulletin = [
+  "Benvenuti nel laboratorio statistico V90.",
+  "Partite da studiare: " + games.length + "."
+];
+
+for (const game of games.slice(0, limit)) {
+  bulletin.push(
+    game.home + " contro " + game.away + "."
+  );
+
+  const market = [...game.items.values()][0];
+
+  if (!market) continue;
+
+  bulletin.push(
+    "Mercato analizzato: " + market.label +
+    (market.period ? ", " + market.period : "") +
+    "."
+  );
+
+  if (
+    Number.isFinite(market.difference) &&
+    Math.abs(market.difference) <= 100
+  ) {
+    bulletin.push(
+      "Scostamento storico riportato: " +
+      market.difference.toFixed(1) +
+      " punti percentuali."
+    );
+  }
+}
+
+bulletin.push(
+  "Analisi esclusivamente statistiche. " +
+  "Nessuna probabilità futura validata."
+);
+
+tvStudy.dataset.bulletin = bulletin.join(" ");
+
+$("presenterSpeech").textContent =
+  "🎙️ " + tvStudy.dataset.bulletin;
+
+if (!$("voiceBtn").dataset.v90Connected) {
+  $("voiceBtn").dataset.v90Connected = "true";
+
+  $("voiceBtn").addEventListener("click", e => {
+    if (!e.isTrusted) return;
+
+    const current = $("v90TvStudy");
+
+    if (current?.dataset.bulletin) {
+      $("presenterSpeech").textContent =
+        "🎙️ " + current.dataset.bulletin;
+    }
+  }, true);
+}
     }
 }
 
