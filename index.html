@@ -5782,7 +5782,42 @@ if (Number.isFinite(item.difference))
 if (Number.isFinite(item.h2hFrequency))
   addLine("Scontri diretti: " + pct(item.h2hFrequency) +
     " (" + sample(item.h2hSamples) + ")");
+// V90.2 - CLASSIFICAZIONE STORICA
+const minTeam = game.sport === "basketball" ? 20 : 8;
+const minLeague = game.sport === "basketball" ? 100 : 25;
 
+const validStudy =
+  Number.isInteger(item.homeSamples) &&
+  item.homeSamples >= minTeam &&
+  Number.isInteger(item.awaySamples) &&
+  item.awaySamples >= minTeam &&
+  Number.isInteger(item.leagueSamples) &&
+  item.leagueSamples >= minLeague &&
+  Number.isFinite(item.leagueFrequency) &&
+  item.leagueFrequency >= 0 &&
+  item.leagueFrequency <= 100 &&
+  Number.isFinite(item.difference) &&
+  Math.abs(item.difference) <= 100;
+
+const quality = document.createElement("p");
+
+quality.style.fontWeight = "bold";
+
+if (!validStudy) {
+  quality.textContent = "⚪ DATI INSUFFICIENTI";
+  quality.style.color = "#94a3b8";
+} else if (item.difference >= 15) {
+  quality.textContent = "🟠 DA APPROFONDIRE";
+  quality.style.color = "#fb923c";
+} else if (item.difference >= 5) {
+  quality.textContent = "🔵 TENDENZA MODERATA";
+  quality.style.color = "#38bdf8";
+} else {
+  quality.textContent = "🟡 TENDENZA DEBOLE";
+  quality.style.color = "#facc15";
+}
+
+section.appendChild(quality);
 addLine(item.reason || "Dato storico da approfondire.");
 addLine("Solo studio — nessuna probabilità validata.");
 
