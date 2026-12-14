@@ -5992,6 +5992,27 @@ line("Partite nel report Corner: " +
     ? feed.matches.length : 0));
 
 line("ID partita: " + game.fixtureId);
+  // V90.8.2 - DISCIPLINARY SAMPLE CHECK
+for (const [label, profile] of [
+  ["Rossi casa", ref?.redCardAnalysis?.home],
+  ["Rossi trasferta", ref?.redCardAnalysis?.away],
+  ["Rossi campionato", ref?.redCardAnalysis?.league],
+  ["Rigori/VAR casa", ref?.penaltyVarAnalysis?.home],
+  ["Rigori/VAR trasferta", ref?.penaltyVarAnalysis?.away],
+  ["Rigori/VAR campionato", ref?.penaltyVarAnalysis?.league]
+]) {
+  line(label + ": " + (
+    profile
+      ? "Campione " +
+        (profile.sampleSize ?? "n.d.") +
+        "/" +
+        (profile.requestedSample ?? "n.d.") +
+        " | " +
+        (profile.sufficientData === true
+          ? "Valido" : "Insufficiente")
+      : "Profilo assente"
+  ));
+}
   line(ref?.refereeName || "Arbitro non disponibile");
 
   const rate = (profile, key, label, events = false) => {
