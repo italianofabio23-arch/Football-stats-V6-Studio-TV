@@ -5599,6 +5599,58 @@ $("dateInput").addEventListener(
 v861GuardianRefresh();
 
 setInterval(v861GuardianRefresh, 5000);
+    
+// V90 - LABORATORY STUDY FEEDS
+const v90Sources = [
+  ["pro", "⚽ V6 PRO"],
+  ["corner", "🚩 V6 CORNER"],
+  ["multisport", "🏀 V6 MULTISPORT"]
+];
+
+function v90ReadStudyFeed(source) {
+  const feed = readStorage("v90_study_" + source);
+  const age = Date.now() - Date.parse(feed?.generatedAt);
+
+  if (feed?.version !== "V90-STUDY" ||
+      feed.source !== source ||
+      !(age >= 0 && age < 86400000) ||
+      !Array.isArray(feed.matches)) return null;
+
+  return feed.matches.filter(m =>
+    m && m.status === "study" &&
+    ["football", "basketball"].includes(m.sport) &&
+    m.fixtureId != null &&
+    typeof m.home === "string" && m.home.trim() &&
+    typeof m.away === "string" && m.away.trim() &&
+    Date.parse(m.date) > Date.now() &&
+    localDate(new Date(m.date)) === state.date &&
+    Array.isArray(m.markets)
+  );
+}
+
+function v90RefreshSources() {
+  const panel = $("labSources");
+  if (!panel) return;
+  panel.replaceChildren();
+
+  for (const [source, label] of v90Sources) {
+    const rows = v90ReadStudyFeed(source);
+    const p = document.createElement("p");
+    p.textContent = label + ": " +
+      (rows === null
+        ? "feed assente, scaduto o non compatibile"
+        : rows.length + " partite da studiare");
+    panel.appendChild(p);
+  }
+}
+
+window.addEventListener("focus", v90RefreshSources);
+window.addEventListener("storage", v90RefreshSources);
+$("dateInput").addEventListener("change", v90RefreshSources);
+$("syncBtn").addEventListener("click", v90RefreshSources);
+v90RefreshSources();
+
+    
   })();
   </script>
 </body>
