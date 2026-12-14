@@ -5633,15 +5633,48 @@ function v90RefreshSources() {
   if (!panel) return;
   panel.replaceChildren();
 
-  for (const [source, label] of v90Sources) {
-    const rows = v90ReadStudyFeed(source);
-    const p = document.createElement("p");
-    p.textContent = label + ": " +
-      (rows === null
-        ? "feed assente, scaduto o non compatibile"
-        : rows.length + " partite da studiare");
-    panel.appendChild(p);
+  // V90.1 - SYNC DIAGNOSTIC
+for (const [source, label] of v90Sources) {
+  const key = "v90_study_" + source;
+  const p = document.createElement("p");
+
+  let msg = "";
+
+  try {
+    const raw = localStorage.getItem(key);
+
+    if (raw === null) {
+      msg = "🔴 Nessuna esportazione ricevuta";
+    } else {
+      const feed = JSON.parse(raw);
+      const age = Date.now() -
+        Date.parse(feed?.generatedAt);
+
+      if (feed?.version !== "V90-STUDY") {
+        msg = "🟠 Versione incompatibile";
+      } else if (feed.source !== source) {
+        msg = "🟠 Sorgente errata";
+      } else if (!Array.isArray(feed.matches)) {
+        msg = "🟠 Formato dati errato";
+      } else if (!(age >= 0)) {
+        msg = "🟠 Data esportazione non valida";
+      } else if (age >= 86400000) {
+        msg = "🟠 Esportazione scaduta";
+      } else {
+        const rows = v90ReadStudyFeed(source);
+        msg = "🟢 Ricevute: " +
+          feed.matches.length +
+          " | Da studiare oggi: " +
+          (rows?.length ?? 0);
+      }
+    }
+  } catch (error) {
+    msg = "🔴 Errore: " + error.message;
   }
+
+  p.textContent = label + ": " + msg;
+  panel.appendChild(p);
+}
   
 // V90 - SCHEDA UNICA PER PARTITA
 const list = $("labMatches");
