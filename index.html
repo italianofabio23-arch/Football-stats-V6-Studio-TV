@@ -6033,17 +6033,61 @@ if (tvScreen) {
       info.textContent = market.label;
       row.appendChild(info);
 
-      if (Number.isFinite(market.difference)) {
-        const gap = document.createElement("small");
-        gap.style.color = market.difference >= 15
-          ? "#fb923c" : "#facc15";
+      // V90.5 - STATISTICAL COLOR INTELLIGENCE
+const minTeam = game.sport === "basketball"
+  ? 20 : 8;
 
-        gap.textContent = "Scostamento: " +
-          (market.difference > 0 ? "+" : "") +
-          market.difference.toFixed(1) + " punti %";
+const minLeague = game.sport === "basketball"
+  ? 100 : 25;
 
-        row.appendChild(gap);
-      }
+const valid =
+  Number.isInteger(market.homeSamples) &&
+  market.homeSamples >= minTeam &&
+  Number.isInteger(market.awaySamples) &&
+  market.awaySamples >= minTeam &&
+  Number.isInteger(market.leagueSamples) &&
+  market.leagueSamples >= minLeague &&
+  Number.isFinite(market.leagueFrequency) &&
+  market.leagueFrequency >= 0 &&
+  market.leagueFrequency <= 100 &&
+  Number.isFinite(market.difference) &&
+  Math.abs(market.difference) <= 100;
+
+let color = "#94a3b8";
+let status = "⚪ DATI INSUFFICIENTI";
+
+if (valid) {
+  if (market.difference >= 15) {
+    color = "#fb923c";
+    status = "🟠 DA APPROFONDIRE";
+  } else if (market.difference >= 5) {
+    color = "#38bdf8";
+    status = "🔵 TENDENZA MODERATA";
+  } else {
+    color = "#facc15";
+    status = "🟡 TENDENZA DEBOLE";
+  }
+}
+
+row.style.borderLeft = "4px solid " + color;
+
+const gap = document.createElement("small");
+gap.style.color = color;
+
+gap.textContent = valid
+  ? "Scostamento: " +
+    (market.difference > 0 ? "+" : "") +
+    market.difference.toFixed(1) + " punti %"
+  : "Scostamento non validato";
+
+row.appendChild(gap);
+
+const tag = document.createElement("small");
+tag.style.color = color;
+tag.style.fontWeight = "bold";
+tag.textContent = status;
+
+row.appendChild(tag);
     }
 
     row.addEventListener("click", () => {
