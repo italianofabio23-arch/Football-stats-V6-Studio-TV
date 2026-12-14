@@ -5642,6 +5642,74 @@ function v90RefreshSources() {
         : rows.length + " partite da studiare");
     panel.appendChild(p);
   }
+  
+// V90 - SCHEDA UNICA PER PARTITA
+const list = $("labMatches");
+if (!list) return;
+list.replaceChildren();
+
+const fixtures = new Map();
+
+for (const [source, label] of v90Sources) {
+  for (const m of v90ReadStudyFeed(source) || []) {
+    const key = m.sport + "|" + String(m.fixtureId);
+
+    if (!fixtures.has(key)) {
+      fixtures.set(key, {
+        ...m, sources: new Set(), items: new Map()
+      });
+    }
+
+    const game = fixtures.get(key);
+    if (Date.parse(game.date) !== Date.parse(m.date)) continue;
+
+    game.sources.add(label);
+
+    for (const market of m.markets) {
+      if (!market || typeof market.label !== "string" ||
+          market.evidence !== "historical") continue;
+
+      const id = JSON.stringify([
+        source, market.category, market.label, market.period || ""
+      ]);
+      game.items.set(id, {...market, source: label});
+    }
+  }
+}
+
+const title = document.createElement("h3");
+title.textContent = "Partite distinte: " + fixtures.size;
+list.appendChild(title);
+
+for (const game of [...fixtures.values()].sort((a,b) =>
+  Date.parse(a.date) - Date.parse(b.date))) {
+  const card = document.createElement("details");
+  card.style.cssText = "background:#172c43;padding:12px;" +
+    "margin:8px 0;border-radius:10px;";
+
+  const heading = document.createElement("summary");
+  heading.textContent = game.home + " - " + game.away;
+  card.appendChild(heading);
+
+  const info = document.createElement("p");
+  info.textContent = game.league + " | " +
+    new Date(game.date).toLocaleTimeString("it-IT", {
+      hour:"2-digit", minute:"2-digit"
+    }) + " | " + [...game.sources].join(" · ");
+  card.appendChild(info);
+
+  for (const item of game.items.values()) {
+    const p = document.createElement("p");
+    p.textContent = item.source + " | " + item.label +
+      (item.period ? " | " + item.period : "") +
+      " — solo studio";
+    card.appendChild(p);
+  }
+
+  list.appendChild(card);
+}
+
+  
 }
 
 window.addEventListener("focus", v90RefreshSources);
