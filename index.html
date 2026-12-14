@@ -5786,7 +5786,86 @@ const pct = v => Number.isFinite(v) && v >= 0 && v <= 100
 
 const sample = n => Number.isInteger(n) && n > 0
   ? n + " partite" : "campione n.d.";
+// V90.7 - STATISTICAL INTELLIGENCE
+const addStatBar = (label, value, n, color) => {
+  const box = document.createElement("div");
+  box.style.margin = "12px 0";
 
+  const valid = Number.isFinite(value) &&
+    value >= 0 && value <= 100 &&
+    Number.isInteger(n) && n > 0;
+
+  const title = document.createElement("div");
+  title.style.cssText =
+    "display:flex;justify-content:space-between;" +
+    "gap:8px;font-weight:bold;";
+
+  const name = document.createElement("span");
+  name.textContent = label;
+
+  const number = document.createElement("span");
+  number.textContent = valid
+    ? value.toFixed(1) + "%" : "n.d.";
+
+  title.append(name, number);
+  box.appendChild(title);
+
+  if (valid) {
+    const track = document.createElement("div");
+    track.style.cssText =
+      "height:9px;background:#304359;" +
+      "border-radius:8px;margin:6px 0;" +
+      "overflow:hidden;";
+
+    const fill = document.createElement("div");
+    fill.style.cssText =
+      "height:100%;border-radius:8px;" +
+      "background:" + color + ";" +
+      "width:" + value + "%;";
+
+    track.appendChild(fill);
+    box.appendChild(track);
+  }
+
+  const note = document.createElement("small");
+  note.style.color = "#94a3b8";
+  note.textContent = valid
+    ? "Campione: " + n + " partite"
+    : "Dati non disponibili";
+
+  box.appendChild(note);
+  section.appendChild(box);
+};
+
+const getStudyRate = (rate, hits, n) =>
+  Number.isFinite(rate) ? rate :
+  Number.isInteger(hits) &&
+  Number.isInteger(n) &&
+  n > 0 && hits >= 0 && hits <= n
+    ? 100 * hits / n : null;
+
+addStatBar(
+  "Storico casa",
+  getStudyRate(item.homeFrequency,
+    item.homeHits, item.homeSamples),
+  item.homeSamples,
+  "#38bdf8"
+);
+
+addStatBar(
+  "Storico trasferta",
+  getStudyRate(item.awayFrequency,
+    item.awayHits, item.awaySamples),
+  item.awaySamples,
+  "#38bdf8"
+);
+
+addStatBar(
+  "Media campionato",
+  item.leagueFrequency,
+  item.leagueSamples,
+  "#94a3b8"
+);
 addLine(item.source + " | Frequenze storiche");
 
 for (const [label, frequency, hits, n] of [
