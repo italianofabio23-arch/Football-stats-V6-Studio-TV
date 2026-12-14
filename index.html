@@ -185,6 +185,38 @@
 }
     
     @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important}}
+    /* V90.4 - LABORATORY TV DESIGN */
+
+#v90TvStudy:has(.screen-pick)
++ #screenPicks:has(> .empty-screen)
+:not(:has(.screen-pick)) {
+  display: none !important;
+}
+
+.stage:has(#v90TvStudy .screen-pick)
+.presenter-side {
+  align-self: start;
+  margin-top: 40px;
+}
+
+#v90TvStudy .screen-pick {
+  background: linear-gradient(
+    135deg, #193b59, #10243a
+  );
+  border-radius: 8px;
+  padding: 8px;
+}
+
+#v90TvStudy .screen-pick:active {
+  background: #254c69;
+}
+
+#v90TvStudy > small {
+  display: block;
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 8px;
+}
   </style>
 </head>
 <body>
