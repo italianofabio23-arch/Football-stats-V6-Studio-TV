@@ -6003,47 +6003,117 @@ for (const period of ["FT", "1T", "2T"]) {
       stats.n + " gare)" : "dati insufficienti"));
 }
 
-for (const [label, group, key, events] of [
-  ["🟥 Gare con rosso", ref?.redCardAnalysis, "redRate", false],
-  ["⚽ Gare con rigore battuto", ref?.penaltyVarAnalysis, "penaltyRate", true],
-  ["📺 Gare con evento VAR", ref?.penaltyVarAnalysis, "varRate", true],
-  ["📺 Gare con rigore confermato VAR", ref?.penaltyVarAnalysis, "varPenaltyRate", true]
+// V90.8 - DISCIPLINARY INTELLIGENCE
+
+for (const [label, group, key, events, color] of [
+  ["🟥 ESPULSIONI", ref?.redCardAnalysis,
+    "redRate", false, "#ef4444"],
+
+  ["⚽ RIGORI BATTUTI", ref?.penaltyVarAnalysis,
+    "penaltyRate", true, "#fbbf24"],
+
+  ["📺 EVENTI VAR", ref?.penaltyVarAnalysis,
+    "varRate", true, "#38bdf8"],
+
+  ["📺 RIGORI CONFERMATI VAR", ref?.penaltyVarAnalysis,
+    "varPenaltyRate", true, "#a78bfa"]
 ]) {
-  line(label + " — confronto storico");
+
+  const box = document.createElement("section");
+
+  box.style.cssText =
+    "background:#10243a;padding:12px;" +
+    "border-radius:10px;margin:12px 0;";
+
+  const heading = document.createElement("h4");
+  heading.textContent = label;
+  heading.style.color = color;
+  box.appendChild(heading);
 
   const validRate = (p, min) =>
     p?.sufficientData === true &&
-    Number.isInteger(p.sampleSize) && p.sampleSize >= min &&
-    Number.isFinite(p[key]) && p[key] >= 0 && p[key] <= 100 &&
-    (!events || (Number.isInteger(p.requestedSample) &&
+    Number.isInteger(p.sampleSize) &&
+    p.sampleSize >= min &&
+    Number.isFinite(p[key]) &&
+    p[key] >= 0 && p[key] <= 100 &&
+    (!events || (
+      Number.isInteger(p.requestedSample) &&
       p.requestedSample >= p.sampleSize &&
-      p.sampleSize / p.requestedSample >= 0.8));
+      p.sampleSize / p.requestedSample >= 0.8
+    ));
 
-  for (const [side, name, min] of [
-    ["home", "Casa", 8],
-    ["away", "Trasferta", 8],
-    ["league", "Campionato", 25]
+  for (const [name, profile, min] of [
+    ["Storico casa", group?.home, 8],
+    ["Storico trasferta", group?.away, 8],
+    ["Media campionato", group?.league, 25],
+    ["Storico arbitro", events
+      ? ref?.penaltyVar : group?.referee, 8]
   ]) {
-    const p = group?.[side];
-    line(name + ": " + (validRate(p, min)
-      ? p[key].toFixed(1) + "% (" + p.sampleSize + " gare)"
-      : "dati insufficienti"));
+
+    const valid = validRate(profile, min);
+    const value = valid ? profile[key] : null;
+
+    const text = document.createElement("p");
+
+    text.textContent = name + ": " +
+      (valid
+        ? value.toFixed(1) + "% (" +
+          profile.sampleSize + " gare)"
+        : "Dati insufficienti");
+
+    box.appendChild(text);
+
+    if (valid) {
+      const track = document.createElement("div");
+
+      track.style.cssText =
+        "height:9px;background:#304359;" +
+        "border-radius:8px;overflow:hidden;";
+
+      const fill = document.createElement("div");
+
+      fill.style.cssText =
+        "height:100%;background:" + color +
+        ";width:" + value + "%;";
+
+      track.appendChild(fill);
+      box.appendChild(track);
+    }
   }
 
-  if (validRate(group?.home, 8) &&
-      validRate(group?.away, 8) &&
-      validRate(group?.league, 25)) {
-    const gap = Math.min(group.home[key], group.away[key]) -
-      group.league[key];
+  const result = document.createElement("p");
+  result.style.fontWeight = "bold";
 
-    line("Scostamento minimo: " + (gap > 0 ? "+" : "") +
-      gap.toFixed(1) + " punti %");
+  if (
+    validRate(group?.home, 8) &&
+    validRate(group?.away, 8) &&
+    validRate(group?.league, 25)
+  ) {
+    const gap = Math.min(
+      group.home[key], group.away[key]
+    ) - group.league[key];
 
-    line(gap >= 15
-      ? "Tendenza storica da approfondire."
-      : "Scostamento sotto la soglia di 15 punti.");
+    result.style.color = gap >= 15
+      ? "#fb923c"
+      : gap >= 5 ? "#38bdf8" : "#facc15";
+
+    result.textContent =
+      "Scostamento minimo: " +
+      (gap > 0 ? "+" : "") +
+      gap.toFixed(1) + " punti % — " +
+      (gap >= 15 ? "DA APPROFONDIRE"
+        : gap >= 5 ? "TENDENZA MODERATA"
+        : "TENDENZA DEBOLE");
+
+  } else {
+    result.style.color = "#94a3b8";
+    result.textContent =
+      "⚪ DATI INSUFFICIENTI PER IL CONFRONTO";
   }
-}
+
+  box.appendChild(result);
+  panel.appendChild(box);
+    }
 
 line("VAR: eventi registrati, non necessariamente revisioni al monitor.");
 
