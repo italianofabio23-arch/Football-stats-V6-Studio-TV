@@ -5945,7 +5945,100 @@ line("VAR: eventi registrati, non necessariamente revisioni al monitor.");
   list.appendChild(card);
 }
 
-  
+  // V90.3 - LABORATORY TV DISPLAY
+const tvScreen = $("screenPicks");
+
+if (tvScreen) {
+  let tvStudy = $("v90TvStudy");
+
+  if (!tvStudy) {
+    tvStudy = document.createElement("section");
+    tvStudy.id = "v90TvStudy";
+    tvStudy.style.cssText =
+      "position:relative;margin:8px 0;" +
+      "padding:6px;border:1px solid #59d8eb;" +
+      "border-radius:8px;";
+
+    tvScreen.before(tvStudy);
+
+    $("countChoices").addEventListener(
+      "click", v90RefreshSources
+    );
+  }
+
+  tvStudy.replaceChildren();
+
+  const tvTitle = document.createElement("strong");
+  tvTitle.style.color = "#59d8eb";
+  tvTitle.textContent = "🔬 LABORATORY TV";
+  tvStudy.appendChild(tvTitle);
+
+  const games = [...fixtures.values()].sort(
+    (a,b) => Date.parse(a.date) - Date.parse(b.date)
+  );
+
+  const limit = [2,3,6].includes(state.count)
+    ? state.count : 6;
+
+  const detailCards = list.querySelectorAll(
+    ":scope > details"
+  );
+
+  games.slice(0, limit).forEach((game, i) => {
+    const row = document.createElement("div");
+    row.className = "screen-pick";
+    row.style.cssText =
+      "display:block;margin:6px 0;cursor:pointer;";
+
+    const team = document.createElement("strong");
+    team.textContent = game.home + " - " + game.away;
+    row.appendChild(team);
+
+    const market = [...game.items.values()][0];
+
+    if (market) {
+      const info = document.createElement("small");
+      info.textContent = market.label;
+      row.appendChild(info);
+
+      if (Number.isFinite(market.difference)) {
+        const gap = document.createElement("small");
+        gap.style.color = market.difference >= 15
+          ? "#fb923c" : "#facc15";
+
+        gap.textContent = "Scostamento: " +
+          (market.difference > 0 ? "+" : "") +
+          market.difference.toFixed(1) + " punti %";
+
+        row.appendChild(gap);
+      }
+    }
+
+    row.addEventListener("click", () => {
+      const target = detailCards[i];
+
+      if (target) {
+        target.open = true;
+        target.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+      }
+    });
+
+    tvStudy.appendChild(row);
+  });
+
+  if (!games.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "Nessuna partita da studiare";
+    tvStudy.appendChild(empty);
+  }
+
+  const note = document.createElement("small");
+  note.textContent = "Solo studio - non approvate";
+  tvStudy.appendChild(note);
+    }
 }
 
 window.addEventListener("focus", v90RefreshSources);
