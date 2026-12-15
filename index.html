@@ -7436,75 +7436,125 @@ function v927Refresh() {
 
   try {
 
-    const ledger = v92ReadHistory(
-      "v92_pro_simulation_ledger"
-    ) || [];
+    // V92.8 - PRO ROI INTELLIGENCE
 
-    const history = v92ReadHistory(
-      "v6_pro_prediction_history_v1"
-    );
+const ledger = v92ReadHistory(
+  "v92_pro_simulation_ledger"
+);
 
-    const now = Date.now();
-    const seen = new Set();
+const history = v92ReadHistory(
+  "v6_pro_prediction_history_v1"
+);
 
-    let wins = 0;
-    let losses = 0;
-    let pending = 0;
+const now = Date.now();
+const seen = new Set();
 
-    for (const x of ledger) {
+let wins = 0;
+let losses = 0;
+let pending = 0;
+let invested = 0;
+let returned = 0;
+let excludedROI = 0;
 
-      if (
-        !x?.id ||
-        seen.has(x.id) ||
-        x.approvalMode !== "simulation" ||
-        x.validated !== true ||
-        x.statisticalValidated !== true ||
-        !(Date.parse(x.recordedAt) <
-          Date.parse(x.kickoff)) ||
-        !(Date.parse(x.recordedAt) <= now)
-      ) continue;
+for (const x of ledger || []) {
 
-      seen.add(x.id);
+  if (
+    !x?.id ||
+    seen.has(x.id) ||
+    x.approvalMode !== "simulation" ||
+    x.validated !== true ||
+    x.statisticalValidated !== true ||
+    !(Date.parse(x.recordedAt) <
+      Date.parse(x.kickoff)) ||
+    !(Date.parse(x.recordedAt) <= now)
+  ) continue;
 
-      const results = (history || []).filter(r =>
-        r &&
-        Number(r.fixtureId) === Number(x.fixtureId) &&
-        r.market === x.market &&
-        r.validationVersion === 129 &&
-        Date.parse(r.date) === Date.parse(x.kickoff) &&
-        Date.parse(r.createdAt) < Date.parse(r.date) &&
-        r.status === "settled" &&
-        typeof r.won === "boolean" &&
-        Date.parse(r.settledAt) > Date.parse(r.date) &&
-        Date.parse(r.settledAt) <= now
-      );
+  seen.add(x.id);
 
-      if (
-        !results.length ||
-        !results.every(r => r.won === results[0].won)
-      ) {
-        pending++;
-      } else if (results[0].won) {
-        wins++;
-      } else {
-        losses++;
-      }
-    }
+  const results = (history || []).filter(r =>
+    r &&
+    Number(r.fixtureId) === Number(x.fixtureId) &&
+    r.market === x.market &&
+    r.validationVersion === 129 &&
+    Date.parse(r.date) === Date.parse(x.kickoff) &&
+    Date.parse(r.createdAt) < Date.parse(r.date) &&
+    r.status === "settled" &&
+    typeof r.won === "boolean" &&
+    Date.parse(r.settledAt) > Date.parse(r.date) &&
+    Date.parse(r.settledAt) <= now
+  );
 
-    const total = wins + losses;
+  if (
+    !results.length ||
+    !results.every(r => r.won === results[0].won)
+  ) {
+    pending++;
+    continue;
+  }
 
-    line("Selezioni registrate: " + seen.size);
-    line("🟢 Vinte: " + wins, "#4ade80");
-    line("🔴 Perse: " + losses, "#f87171");
-    line("🟡 In attesa: " + pending, "#fbbf24");
+  const won = results[0].won;
 
-    line("Successo osservato: " +
-      (total
-        ? (100 * wins / total).toFixed(1) + "%"
-        : "n.d."), "#38bdf8");
+  if (won) wins++;
+  else losses++;
 
-    if (!history) {
-      line("Storico esiti non disponibile", "#fb923c");
+  if (
+    Number.isFinite(x.odds) &&
+    x.odds >= 1.25 &&
+    x.odds <= 2.30 &&
+    Date.parse(x.quoteAt) <=
+      Date.parse(x.recordedAt)
+  ) {
+
+    invested++;
+
+    if (won) returned += x.odds;
+
+  } else {
+
+    excludedROI++;
+  }
+}
+
+const total = wins + losses;
+const profit = returned - invested;
+
+line("Selezioni registrate: " + seen.size);
+line("🟢 Vinte: " + wins, "#4ade80");
+line("🔴 Perse: " + losses, "#f87171");
+line("🟡 In attesa: " + pending, "#fbbf24");
+
+line("Successo osservato: " +
+  (total
+    ? (100 * wins / total).toFixed(1) + "%"
+    : "n.d."), "#38bdf8");
+
+line("📊 ROI SIMULATO", "#59d8eb");
+
+line("Unità utilizzate: " + invested);
+
+line("Ritorno: " + returned.toFixed(2));
+
+line("Profitto: " +
+  (profit > 0 ? "+" : "") +
+  profit.toFixed(2),
+  profit > 0 ? "#4ade80" :
+  profit < 0 ? "#f87171" : "#cbd5e1");
+
+line("ROI: " +
+  (invested
+    ? (100 * profit / invested).toFixed(2) + "%"
+    : "n.d."), "#38bdf8");
+
+line("Escluse dal ROI: " + excludedROI);
+
+if (ledger === null) {
+  line("Registro non ancora disponibile",
+    "#fb923c");
+}
+
+if (history === null) {
+  line("Storico esiti non disponibile",
+    "#fb923c");
     }
 // V92.7.4 - MULTISPORT PERFORMANCE
 
