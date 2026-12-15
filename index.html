@@ -7447,6 +7447,7 @@ const history = v92ReadHistory(
 );
 
 const now = Date.now();
+    const globalROI = [];
 const seen = new Set();
 
 let wins = 0;
@@ -7546,7 +7547,12 @@ line("ROI: " +
     : "n.d."), "#38bdf8");
 
 line("Escluse dal ROI: " + excludedROI);
-
+globalROI.push({
+  wins, losses, pending,
+  invested, returned, excludedROI,
+  available: ledger !== null &&
+    history !== null
+});
 if (ledger === null) {
   line("Registro non ancora disponibile",
     "#fb923c");
@@ -7679,7 +7685,15 @@ line("ROI: " +
     : "n.d."), "#38bdf8");
 
 line("Escluse dal ROI: " + excludedROI);
-
+globalROI.push({
+  wins: multiWins,
+  losses: multiLosses,
+  pending: multiPending,
+  invested,
+  returned,
+  excludedROI,
+  available: multiLedger !== null
+});
 if (multiLedger === null) {
   line("Registro non ancora disponibile",
     "#fb923c");
