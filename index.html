@@ -7506,7 +7506,94 @@ function v927Refresh() {
     if (!history) {
       line("Storico esiti non disponibile", "#fb923c");
     }
+// V92.7.4 - MULTISPORT PERFORMANCE
 
+const multiLedger = v92ReadHistory(
+  "v92_multisport_simulation_ledger"
+);
+
+for (const [sport, label] of [
+  ["hockey", "🏒 HOCKEY"],
+  ["baseball", "⚾ BASEBALL"]
+]) {
+
+  panel.appendChild(
+    document.createElement("hr")
+  );
+
+  line(label, "#38bdf8");
+
+  const records = new Map();
+
+  for (const x of multiLedger || []) {
+
+    if (
+      !x?.id ||
+      x.sport !== sport ||
+      x.approvalMode !== "simulation" ||
+      x.validated !== true ||
+      !(Date.parse(x.recordedAt) <
+        Date.parse(x.kickoff)) ||
+      !(Date.parse(x.recordedAt) <= now)
+    ) continue;
+
+    if (!records.has(x.id)) {
+      records.set(x.id, x);
+    }
+  }
+
+  let multiWins = 0;
+  let multiLosses = 0;
+  let multiPending = 0;
+  let multiUnknown = 0;
+
+  for (const x of records.values()) {
+
+    if (
+      x.status === "settled" &&
+      typeof x.won === "boolean" &&
+      Date.parse(x.settledAt) >
+        Date.parse(x.kickoff) &&
+      Date.parse(x.settledAt) <= now
+    ) {
+
+      if (x.won) multiWins++;
+      else multiLosses++;
+
+    } else if (x.status === "pending") {
+
+      multiPending++;
+
+    } else {
+
+      multiUnknown++;
+    }
+  }
+
+  const verified = multiWins + multiLosses;
+
+  line("Selezioni registrate: " + records.size);
+
+  line("🟢 Vinte: " + multiWins, "#4ade80");
+
+  line("🔴 Perse: " + multiLosses, "#f87171");
+
+  line("🟡 In attesa: " + multiPending, "#fbbf24");
+
+  line("Non verificabili: " + multiUnknown);
+
+  line("Successo osservato: " +
+    (verified
+      ? (100 * multiWins / verified).toFixed(1) + "%"
+      : "n.d."), "#38bdf8");
+
+  if (multiLedger === null) {
+    line("Registro non ancora disponibile",
+      "#fb923c");
+  }
+}
+
+panel.appendChild(document.createElement("hr"));
     line("Solo simulazione statistica");
     line("Chiamate API aggiuntive: 0", "#4ade80");
 
