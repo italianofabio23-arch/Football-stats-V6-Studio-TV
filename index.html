@@ -6813,7 +6813,224 @@ window.addEventListener(
 );
 
 v91GuardianRefresh();
-    
+    // V92.1 - PERFORMANCE INTELLIGENCE
+
+function v92ReadHistory(key) {
+  const raw = localStorage.getItem(key);
+
+  if (raw === null) return null;
+
+  const rows = JSON.parse(raw);
+
+  if (!Array.isArray(rows)) {
+    throw new Error("Archivio non valido");
+  }
+
+  return rows;
+}
+
+// Lettura Corner senza modificare IndexedDB
+function v92ReadCorner() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open("V76_SMART_HISTORY_DB");
+
+    req.onupgradeneeded = () => {
+      req.transaction.abort();
+    };
+
+    req.onerror = () => reject(req.error);
+
+    req.onsuccess = () => {
+      const db = req.result;
+
+      if (!db.objectStoreNames.contains("cache")) {
+        db.close();
+        resolve(null);
+        return;
+      }
+
+      const tx = db.transaction("cache", "readonly");
+
+      const read = tx.objectStore("cache")
+        .get("V81_PREDICTION_HISTORY");
+
+      read.onsuccess = () => {
+        resolve(Array.isArray(read.result)
+          ? read.result : null);
+      };
+
+      read.onerror = () => reject(read.error);
+
+      tx.oncomplete = () => db.close();
+      tx.onabort = () => db.close();
+    };
+  });
+}
+
+// Controllo esiti e duplicati
+function v92Stats(rows, source) {
+  const unique = new Map();
+  const now = Date.now();
+
+  for (const x of rows) {
+    if (!x || !x.id) continue;
+
+    const kickoff = Date.parse(x.kickoff || x.date);
+
+    const created = Date.parse(
+      x.recordedAt || x.createdAt
+    );
+
+    if (!(created < kickoff && created <= now)) {
+      continue;
+    }
+
+    if (source === "corner" &&
+        x.source !== "prematch-model") continue;
+
+    if (source === "basket" &&
+        x.source !== "historical-study-v170") continue;
+
+    if (source === "basket" &&
+        !(Date.parse(x.analyzedAt) <= created)) {
+      continue;
+    }
+
+    const old = unique.get(x.id);
+
+    if (!old || created < old.created) {
+      unique.set(x.id, {x, created});
+    }
+  }
+
+  let wins = 0;
+  let losses = 0;
+  let pending = 0;
+  let unknown = 0;
+
+  for (const {x} of unique.values()) {
+    const kickoff = Date.parse(x.kickoff || x.date);
+    const settled = Date.parse(x.settledAt);
+
+    if (x.status === "pending") {
+      pending++;
+    } else if (
+      x.status === "settled" &&
+      typeof x.won === "boolean" &&
+      settled > kickoff &&
+      settled <= now &&
+      (source !== "corner" ||
+        (Number.isFinite(x.result) &&
+         Number.isFinite(x.line) &&
+         x.won === (x.result > x.line)))
+    ) {
+      if (x.won) wins++;
+      else losses++;
+    } else {
+      unknown++;
+    }
+  }
+
+  return {wins, losses, pending, unknown};
+}
+
+let v92Busy = false;
+
+async function v92Refresh() {
+  if (v92Busy) return;
+
+  const lab = $("studioLaboratory");
+  if (!lab) return;
+
+  v92Busy = true;
+
+  try {
+    let panel = $("v92Performance");
+
+    if (!panel) {
+      panel = document.createElement("section");
+      panel.id = "v92Performance";
+
+      panel.style.cssText =
+        "background:#10243a;padding:15px;" +
+        "border:1px solid #38bdf8;" +
+        "border-radius:12px;margin:12px 0;";
+
+      lab.before(panel);
+    }
+
+    panel.replaceChildren();
+
+    const line = (value, color) => {
+      const p = document.createElement("p");
+      p.textContent = value;
+      p.style.color = color || "#cbd5e1";
+      panel.appendChild(p);
+    };
+
+    line("📊 V92 PERFORMANCE INTELLIGENCE",
+      "#59d8eb");
+
+    line("Esiti delle analisi registrate");
+
+    for (const [label, source, reader] of [
+      ["⚽ V6 PRO", "pro",
+        () => v92ReadHistory(
+          "v6_pro_prediction_history_v1")],
+
+      ["🚩 V6 CORNER & CARDS", "corner",
+        v92ReadCorner],
+
+      ["🏀 V6 MULTISPORT - BASKET", "basket",
+        () => v92ReadHistory(
+          "v170_basket_study_history")]
+    ]) {
+
+      panel.appendChild(
+        document.createElement("hr")
+      );
+
+      line(label, "#59d8eb");
+
+      try {
+        const rows = await reader();
+
+        if (rows === null) {
+          line("Archivio non disponibile", "#fb923c");
+          continue;
+        }
+
+        const s = v92Stats(rows, source);
+        const total = s.wins + s.losses;
+
+        line("🟢 Confermate: " + s.wins, "#4ade80");
+        line("🔴 Non confermate: " + s.losses, "#f87171");
+        line("🟡 In attesa: " + s.pending, "#fbbf24");
+        line("Non verificabili: " + s.unknown);
+
+        line("Successo osservato: " +
+          (total
+            ? (100 * s.wins / total).toFixed(1) + "%"
+            : "n.d."), "#38bdf8");
+
+      } catch (error) {
+        line("Archivio non leggibile", "#fb923c");
+      }
+    }
+
+    line("Solo analisi - non BET OK ufficiali.");
+    line("Chiamate API aggiuntive: 0", "#4ade80");
+
+  } finally {
+    v92Busy = false;
+  }
+}
+
+setInterval(v92Refresh, 30000);
+
+window.addEventListener("focus", v92Refresh);
+
+v92Refresh();
   })();
   </script>
 </body>
