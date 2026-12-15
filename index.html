@@ -7401,6 +7401,127 @@ $("dateInput").addEventListener(
 );
 
 v926Refresh();
+    // V92.7.1 - VALIDATED RESULTS INTELLIGENCE
+
+function v927Refresh() {
+
+  const lab = $("studioLaboratory");
+  if (!lab) return;
+
+  let panel = $("v927Performance");
+
+  if (!panel) {
+    panel = document.createElement("section");
+    panel.id = "v927Performance";
+
+    panel.style.cssText =
+      "background:#10243a;padding:15px;" +
+      "border:1px solid #38bdf8;" +
+      "border-radius:12px;margin:12px 0;";
+
+    ($("v92Performance") || lab).before(panel);
+  }
+
+  panel.replaceChildren();
+
+  const line = (value, color) => {
+    const p = document.createElement("p");
+    p.textContent = value;
+    p.style.color = color || "#cbd5e1";
+    panel.appendChild(p);
+  };
+
+  line("🏆 VALIDATED PERFORMANCE", "#59d8eb");
+  line("⚽ V6 PRO EXPERT", "#38bdf8");
+
+  try {
+
+    const ledger = v92ReadHistory(
+      "v92_pro_simulation_ledger"
+    ) || [];
+
+    const history = v92ReadHistory(
+      "v6_pro_prediction_history_v1"
+    );
+
+    const now = Date.now();
+    const seen = new Set();
+
+    let wins = 0;
+    let losses = 0;
+    let pending = 0;
+
+    for (const x of ledger) {
+
+      if (
+        !x?.id ||
+        seen.has(x.id) ||
+        x.approvalMode !== "simulation" ||
+        x.validated !== true ||
+        x.statisticalValidated !== true ||
+        !(Date.parse(x.recordedAt) <
+          Date.parse(x.kickoff)) ||
+        !(Date.parse(x.recordedAt) <= now)
+      ) continue;
+
+      seen.add(x.id);
+
+      const results = (history || []).filter(r =>
+        r &&
+        Number(r.fixtureId) === Number(x.fixtureId) &&
+        r.market === x.market &&
+        r.validationVersion === 129 &&
+        Date.parse(r.date) === Date.parse(x.kickoff) &&
+        Date.parse(r.createdAt) < Date.parse(r.date) &&
+        r.status === "settled" &&
+        typeof r.won === "boolean" &&
+        Date.parse(r.settledAt) > Date.parse(r.date) &&
+        Date.parse(r.settledAt) <= now
+      );
+
+      if (
+        !results.length ||
+        !results.every(r => r.won === results[0].won)
+      ) {
+        pending++;
+      } else if (results[0].won) {
+        wins++;
+      } else {
+        losses++;
+      }
+    }
+
+    const total = wins + losses;
+
+    line("Selezioni registrate: " + seen.size);
+    line("🟢 Vinte: " + wins, "#4ade80");
+    line("🔴 Perse: " + losses, "#f87171");
+    line("🟡 In attesa: " + pending, "#fbbf24");
+
+    line("Successo osservato: " +
+      (total
+        ? (100 * wins / total).toFixed(1) + "%"
+        : "n.d."), "#38bdf8");
+
+    if (!history) {
+      line("Storico esiti non disponibile", "#fb923c");
+    }
+
+    line("Solo simulazione statistica");
+    line("Chiamate API aggiuntive: 0", "#4ade80");
+
+  } catch (error) {
+    line("Archivio non leggibile", "#fb923c");
+  }
+}
+
+setInterval(v927Refresh, 30000);
+
+window.addEventListener("focus", v927Refresh);
+
+window.addEventListener("storage", v927Refresh);
+
+v927Refresh();
   })();
   </script>
 </body>
