@@ -6712,7 +6712,107 @@ setInterval(() => {
 }, 30000);
 
 v90AutoSync(true);
+// V91 - FINAL SYSTEM GUARDIAN
 
+function v91GuardianRefresh() {
+
+  const lab = $("studioLaboratory");
+  if (!lab) return;
+
+  let guardian = $("v91Guardian");
+
+  if (!guardian) {
+    guardian = document.createElement("section");
+    guardian.id = "v91Guardian";
+
+    guardian.style.cssText =
+      "background:#10243a;padding:14px;" +
+      "border:1px solid #38bdf8;" +
+      "border-radius:12px;margin:12px 0;";
+
+    lab.before(guardian);
+  }
+
+  guardian.replaceChildren();
+
+  const title = document.createElement("h3");
+  title.textContent = "🛡️ V91 FINAL SYSTEM GUARDIAN";
+  title.style.color = "#59d8eb";
+  title.style.textAlign = "center";
+
+  guardian.appendChild(title);
+
+  const line = (value, color) => {
+    const p = document.createElement("p");
+    p.textContent = value;
+    p.style.color = color || "#cbd5e1";
+    guardian.appendChild(p);
+  };
+
+  for (const [source, label] of v90Sources) {
+    const rows = v90ReadStudyFeed(source);
+
+    line(
+      label + ": " +
+      (rows === null
+        ? "🟠 Feed non disponibile"
+        : "🟢 Ricevuto - " +
+          rows.length + " da studiare"),
+      rows === null ? "#fb923c" : "#4ade80"
+    );
+  }
+
+  for (const [key, label] of [
+    ["v86_studio_referee_feed_v1",
+      "Report disciplinare"],
+
+    ["v86_studio_referee_feed_v1_backup",
+      "Backup disciplinare"]
+  ]) {
+
+    const report = readStorage(key);
+    const age = Date.now() -
+      Date.parse(report?.generatedAt);
+
+    const valid =
+      report?.format === "V86-REFEREE" &&
+      report.source === "V6 CORNER & CARDS" &&
+      Array.isArray(report.matches) &&
+      age >= 0 && age < 86400000;
+
+    const future = valid
+      ? report.matches.filter(m =>
+          m && Date.parse(m.kickoff) > Date.now()
+        ).length
+      : 0;
+
+    line(
+      label + ": " +
+      (valid && future
+        ? "🟢 " + future + " partite future"
+        : "🟠 Nessun report utilizzabile"),
+      valid && future ? "#4ade80" : "#fb923c"
+    );
+  }
+
+  line("🔄 Controllo locale ogni 30 secondi");
+  line("🛡️ Chiamate API Guardian: 0", "#4ade80");
+
+  line("Ultimo controllo: " +
+    new Date().toLocaleTimeString("it-IT"));
+}
+
+setInterval(v91GuardianRefresh, 30000);
+
+window.addEventListener(
+  "focus", v91GuardianRefresh
+);
+
+window.addEventListener(
+  "storage", v91GuardianRefresh
+);
+
+v91GuardianRefresh();
     
   })();
   </script>
