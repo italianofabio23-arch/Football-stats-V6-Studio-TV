@@ -6903,35 +6903,81 @@ function v92Stats(rows, source) {
     }
   }
 
-  let wins = 0;
-  let losses = 0;
-  let pending = 0;
-  let unknown = 0;
+  // V92.4 - MARKET PERFORMANCE ENGINE
 
-  for (const {x} of unique.values()) {
-    const kickoff = Date.parse(x.kickoff || x.date);
-    const settled = Date.parse(x.settledAt);
+let wins = 0;
+let losses = 0;
+let pending = 0;
+let unknown = 0;
 
-    if (x.status === "pending") {
-      pending++;
-    } else if (
-      x.status === "settled" &&
-      typeof x.won === "boolean" &&
-      settled > kickoff &&
-      settled <= now &&
-      (source !== "corner" ||
-        (Number.isFinite(x.result) &&
-         Number.isFinite(x.line) &&
-         x.won === (x.result > x.line)))
-    ) {
-      if (x.won) wins++;
-      else losses++;
-    } else {
-      unknown++;
-    }
+const markets = new Map();
+
+for (const {x} of unique.values()) {
+
+  const kickoff = Date.parse(x.kickoff || x.date);
+  const settled = Date.parse(x.settledAt);
+
+  let market = String(x.market || "").trim();
+
+  if (source === "corner") {
+    const labels = {
+      "corner": "Corner totali",
+      "corner-home": "Corner casa",
+      "corner-away": "Corner ospite",
+      "cards": "Cartellini totali",
+      "cards-home": "Cartellini casa",
+      "cards-away": "Cartellini ospite"
+    };
+
+    market =
+      (labels[x.type] || x.type || "Mercato") +
+      " Over " + x.line;
   }
 
-  return {wins, losses, pending, unknown};
+  if (!market) market = "Non classificato";
+
+  if (!markets.has(market)) {
+    markets.set(market, {
+      wins: 0,
+      losses: 0,
+      pending: 0,
+      unknown: 0
+    });
+  }
+
+  const m = markets.get(market);
+
+  if (x.status === "pending") {
+
+    pending++;
+    m.pending++;
+
+  } else if (
+    x.status === "settled" &&
+    typeof x.won === "boolean" &&
+    settled > kickoff &&
+    settled <= now &&
+    (source !== "corner" ||
+      (Number.isFinite(x.result) &&
+       Number.isFinite(x.line) &&
+       x.won === (x.result > x.line)))
+  ) {
+
+    if (x.won) {
+      wins++;
+      m.wins++;
+    } else {
+      losses++;
+      m.losses++;
+    }
+
+  } else {
+    unknown++;
+    m.unknown++;
+  }
+}
+
+return {wins, losses, pending, unknown, markets};
 }
 
 let v92Busy = false;
@@ -7118,7 +7164,56 @@ for (const [label, source, reader] of [
         : "n.d."), "#38bdf8");
 
     addPerformanceBar(panel, s.wins, s.losses);
+// V92.4 - MARKET PERFORMANCE DISPLAY
 
+const details = document.createElement("details");
+
+details.style.cssText =
+  "background:#19334c;padding:12px;" +
+  "border-radius:8px;margin:12px 0;";
+
+const heading = document.createElement("summary");
+
+heading.textContent = "📊 PERFORMANCE PER MERCATO";
+heading.style.color = "#59d8eb";
+
+details.appendChild(heading);
+
+const markets = [...s.markets.entries()]
+  .sort(([, a], [, b]) =>
+    (b.wins + b.losses) -
+    (a.wins + a.losses)
+  );
+
+for (const [market, data] of markets) {
+
+  const total = data.wins + data.losses;
+
+  const item = document.createElement("p");
+
+  item.style.cssText =
+    "color:#cbd5e1;border-top:1px solid #34516a;" +
+    "padding-top:10px;white-space:pre-line;";
+
+  item.textContent =
+    market +
+    "\n🟢 " + data.wins +
+    " | 🔴 " + data.losses +
+    " | 🟡 " + data.pending +
+    "\nSuccesso: " +
+    (total
+      ? (100 * data.wins / total).toFixed(1) + "%"
+      : "n.d.") +
+    "\nEsiti verificati: " + total;
+
+  details.appendChild(item);
+
+  addPerformanceBar(
+    details, data.wins, data.losses
+  );
+}
+
+panel.appendChild(details);
   } catch (error) {
     line("Archivio non leggibile", "#fb923c");
   }
