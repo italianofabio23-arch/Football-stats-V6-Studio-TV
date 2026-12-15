@@ -5999,13 +5999,13 @@ if (!validStudy) {
   quality.textContent = "⚪ DATI INSUFFICIENTI";
   quality.style.color = "#94a3b8";
 } else if (item.difference >= 15) {
-  quality.textContent = "🟠 DA APPROFONDIRE";
+  quality.textContent = "🟠 ANOMALIA FORTE";
   quality.style.color = "#fb923c";
 } else if (item.difference >= 5) {
-  quality.textContent = "🔵 TENDENZA MODERATA";
+  quality.textContent = "🔵 ANOMALIA INTERESSANTE";
   quality.style.color = "#38bdf8";
 } else {
-  quality.textContent = "🟡 TENDENZA DEBOLE";
+  quality.textContent = "🟡 DA STUDIARE";
   quality.style.color = "#facc15";
 }
 
@@ -6373,13 +6373,13 @@ let status = "⚪ DATI INSUFFICIENTI";
 if (valid) {
   if (market.difference >= 15) {
     color = "#fb923c";
-    status = "🟠 DA APPROFONDIRE";
+    status = "🟠 ANOMALIA FORTE";
   } else if (market.difference >= 5) {
     color = "#38bdf8";
-    status = "🔵 TENDENZA MODERATA";
+    status = "🔵 ANOMALIA INTERESSANTE";
   } else {
     color = "#facc15";
-    status = "🟡 TENDENZA DEBOLE";
+    status = "🟡 DA STUDIARE";
   }
 }
 
