@@ -7295,6 +7295,112 @@ setInterval(v92Refresh, 30000);
 window.addEventListener("focus", v92Refresh);
 
 v92Refresh();
+    // V92.6 - UNIFIED BET APPROVAL CENTER
+
+function v926Refresh() {
+
+  const lab = $("studioLaboratory");
+  if (!lab) return;
+
+  let panel = $("v926Approval");
+
+  if (!panel) {
+    panel = document.createElement("section");
+    panel.id = "v926Approval";
+
+    panel.style.cssText =
+      "background:#10243a;padding:15px;" +
+      "border:1px solid #38bdf8;" +
+      "border-radius:12px;margin:12px 0;";
+
+    const performance = $("v92Performance");
+
+    (performance || lab).before(panel);
+  }
+
+  panel.replaceChildren();
+
+  const line = (value, color) => {
+    const p = document.createElement("p");
+    p.textContent = value;
+    p.style.color = color || "#cbd5e1";
+    panel.appendChild(p);
+  };
+
+  line("🛡️ V92.6 APPROVAL CENTER", "#59d8eb");
+
+  line("BET OK ufficiali: feed da completare");
+
+  const unique = new Map();
+
+  for (const x of v86ReadValidSelections()) {
+
+    if (x.sport === "basketball") continue;
+
+    if (localDate(new Date(x.kickoff)) !==
+        state.date) continue;
+
+    const id = [
+      x.source,
+      x.sport,
+      x.fixtureId,
+      x.marketKey || x.market
+    ].join("|");
+
+    const old = unique.get(id);
+
+    if (!old ||
+        Date.parse(x.quoteAt) >
+        Date.parse(old.quoteAt)) {
+      unique.set(id, x);
+    }
+  }
+
+  line("🟠 Controlli preliminari superati: " +
+    unique.size, "#fb923c");
+
+  for (const x of unique.values()) {
+
+    panel.appendChild(
+      document.createElement("hr")
+    );
+
+    line(x.home + " - " + x.away, "#59d8eb");
+
+    line("Mercato: " + x.market);
+
+    line("Quota manuale: " +
+      x.odds.toFixed(2));
+
+    line("Margine statistico: +" +
+      (x.reference - 100 / x.odds)
+        .toFixed(1) + " punti %");
+
+    line("Fonte: " + x.source);
+
+    line("🟠 SIMULAZIONE - NON BET OK",
+      "#fb923c");
+  }
+
+  line("Corner: feed approvazioni da integrare");
+
+  line("Quote valide per massimo 30 minuti");
+
+  line("Chiamate API aggiuntive: 0",
+    "#4ade80");
+}
+
+setInterval(v926Refresh, 30000);
+
+window.addEventListener("focus", v926Refresh);
+
+window.addEventListener("storage", v926Refresh);
+
+$("dateInput").addEventListener(
+  "change", v926Refresh
+);
+
+v926Refresh();
   })();
   </script>
 </body>
