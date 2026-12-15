@@ -7831,7 +7831,65 @@ if (ledger === null) {
   cornerLine("Storico esiti non disponibile",
     "#fb923c");
     }
+// V92.8.3 - GLOBAL ROI
 
+globalROI.push({
+  wins, losses, pending,
+  invested, returned, excludedROI,
+  available: ledger !== null &&
+    (!ledger.length || history !== null)
+});
+
+const sum = key => globalROI.reduce(
+  (total, x) => total + x[key], 0
+);
+
+const units = sum("invested");
+const returns = sum("returned");
+const net = returns - units;
+
+cornerPanel.appendChild(
+  document.createElement("hr")
+);
+
+cornerLine("🏆 GLOBAL ROI INTELLIGENCE",
+  "#59d8eb");
+
+cornerLine("🟢 Vinte: " + sum("wins"),
+  "#4ade80");
+
+cornerLine("🔴 Perse: " + sum("losses"),
+  "#f87171");
+
+cornerLine("🟡 In attesa: " + sum("pending"),
+  "#fbbf24");
+
+cornerLine("Unità utilizzate: " + units);
+
+cornerLine("Ritorno: " + returns.toFixed(2));
+
+cornerLine("Profitto netto: " + net.toFixed(2),
+  net > 0 ? "#4ade80" :
+  net < 0 ? "#f87171" : "#cbd5e1");
+
+cornerLine("ROI GLOBALE: " +
+  (units
+    ? (100 * net / units).toFixed(2) + "%"
+    : "n.d."), "#38bdf8");
+
+cornerLine("Escluse dal ROI: " +
+  sum("excludedROI"));
+
+cornerLine("Registri disponibili: " +
+  globalROI.filter(x => x.available).length +
+  "/4");
+
+if (globalROI.some(x => !x.available)) {
+  cornerLine("⚠️ Riepilogo parziale",
+    "#fbbf24");
+}
+
+cornerLine("Solo unità virtuali");
   } catch (error) {
     cornerLine("Archivio Corner non leggibile",
       "#fb923c");
