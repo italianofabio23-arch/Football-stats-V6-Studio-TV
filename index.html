@@ -7238,7 +7238,10 @@ summaryLine("🟢 Confermate: " + totals.wins, "#4ade80");
 summaryLine("🔴 Non confermate: " + totals.losses, "#f87171");
 
 summaryLine("🟡 In attesa: " + totals.pending, "#fbbf24");
-
+summaryLine(
+  "🟠 Da aggiornare: " + totals.overdue,
+  "#fb923c"
+);
 summaryLine("Non verificabili: " + totals.unknown);
 
 summaryLine("Esiti verificati: " + verified);
