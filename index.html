@@ -6972,7 +6972,64 @@ async function v92Refresh() {
       "#59d8eb");
 
     // V92.2 - GENERAL PERFORMANCE DASHBOARD
+// V92.3 - PERFORMANCE TIME FILTER
 
+const selector = document.createElement("select");
+
+selector.style.cssText =
+  "width:100%;padding:12px;" +
+  "background:#19334c;color:#59d8eb;" +
+  "border:1px solid #38bdf8;" +
+  "border-radius:8px;margin:10px 0;";
+
+for (const [value, label] of [
+  ["today", "📅 OGGI"],
+  ["week", "📅 ULTIMI 7 GIORNI"],
+  ["month", "📅 MESE CORRENTE"],
+  ["all", "🏆 STORICO COMPLETO"]
+]) {
+  const option = document.createElement("option");
+  option.value = value;
+  option.textContent = label;
+  selector.appendChild(option);
+}
+
+selector.value = panel.dataset.period || "all";
+
+selector.onchange = () => {
+  panel.dataset.period = selector.value;
+  v92Refresh();
+};
+
+panel.appendChild(selector);
+
+const selectedPeriod = selector.value;
+
+const start = new Date();
+start.setHours(0, 0, 0, 0);
+
+const end = new Date(start);
+end.setDate(end.getDate() + 1);
+
+if (selectedPeriod === "week") {
+  start.setDate(start.getDate() - 6);
+}
+
+if (selectedPeriod === "month") {
+  start.setDate(1);
+  end.setTime(start.getTime());
+  end.setMonth(end.getMonth() + 1);
+}
+
+function inSelectedPeriod(x) {
+  if (selectedPeriod === "all") return true;
+
+  const date = Date.parse(x?.kickoff || x?.date);
+
+  return Number.isFinite(date) &&
+    date >= start.getTime() &&
+    date < end.getTime();
+}
 const totals = {
   wins: 0,
   losses: 0,
@@ -7038,7 +7095,10 @@ for (const [label, source, reader] of [
       continue;
     }
 
-    const s = v92Stats(rows, source);
+    const s = v92Stats(
+  rows.filter(inSelectedPeriod),
+  source
+);
     available++;
 
     for (const key of Object.keys(totals)) {
