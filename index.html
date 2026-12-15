@@ -5734,10 +5734,49 @@ for (const [source, label] of v90Sources) {
       if (!market || typeof market.label !== "string" ||
           market.evidence !== "historical") continue;
 
-      const id = JSON.stringify([
-        source, market.category, market.label, market.period || ""
-      ]);
-      game.items.set(id, {...market, source: label});
+      // V90.14 - ANTI-DUPLICATE INTELLIGENCE
+
+const normalize = value =>
+  String(value ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, " ");
+
+const id = JSON.stringify([
+  normalize(market.category),
+  normalize(market.label),
+  normalize(market.period),
+  market.strength,
+  market.homeFrequency,
+  market.awayFrequency,
+  market.homeHits,
+  market.awayHits,
+  market.homeSamples,
+  market.awaySamples,
+  market.leagueFrequency,
+  market.leagueSamples,
+  market.difference,
+  market.h2hFrequency,
+  market.h2hSamples,
+  market.reason
+]);
+
+const previous = game.items.get(id);
+
+if (previous) {
+  const sources = new Set(
+    previous.source.split(" · ")
+  );
+
+  sources.add(label);
+
+  previous.source = [...sources].join(" · ");
+} else {
+  game.items.set(id, {
+    ...market,
+    source: label
+  });
+}
     }
   }
 }
