@@ -7592,7 +7592,122 @@ for (const [sport, label] of [
       "#fb923c");
   }
 }
+// V92.7.6 - CORNER PERFORMANCE CONNECTION
 
+const cornerPanel = document.createElement("section");
+
+panel.appendChild(cornerPanel);
+
+(async () => {
+
+  const cornerLine = (value, color) => {
+    const p = document.createElement("p");
+    p.textContent = value;
+    p.style.color = color || "#cbd5e1";
+    cornerPanel.appendChild(p);
+  };
+
+  cornerPanel.appendChild(
+    document.createElement("hr")
+  );
+
+  cornerLine("🚩 V6 CORNER & CARDS", "#38bdf8");
+
+  try {
+
+    const ledger = v92ReadHistory(
+      "v92_corner_simulation_ledger"
+    );
+
+    const history = ledger?.length
+      ? await v92ReadCorner()
+      : null;
+
+    if (!cornerPanel.isConnected) return;
+
+    const seen = new Set();
+
+    let wins = 0;
+    let losses = 0;
+    let pending = 0;
+
+    for (const x of ledger || []) {
+
+      if (
+        !x?.id ||
+        seen.has(x.id) ||
+        x.source !== "V6 CORNER & CARDS" ||
+        x.approvalMode !== "simulation" ||
+        x.validated !== true ||
+        !(Date.parse(x.recordedAt) <
+          Date.parse(x.kickoff)) ||
+        !(Date.parse(x.recordedAt) <= now)
+      ) continue;
+
+      seen.add(x.id);
+
+      const results = (history || []).filter(r =>
+        r &&
+        r.source === "prematch-model" &&
+        Number(r.fixtureId) === Number(x.fixtureId) &&
+        r.type === x.type &&
+        r.line === x.line &&
+        Date.parse(r.date) === Date.parse(x.kickoff) &&
+        Date.parse(r.createdAt) < Date.parse(r.date) &&
+        r.status === "settled" &&
+        typeof r.won === "boolean" &&
+        Number.isFinite(r.result) &&
+        r.won === (r.result > r.line) &&
+        Date.parse(r.settledAt) > Date.parse(r.date) &&
+        Date.parse(r.settledAt) <= now
+      );
+
+      if (
+        !results.length ||
+        !results.every(r => r.won === results[0].won)
+      ) {
+
+        pending++;
+
+      } else if (results[0].won) {
+
+        wins++;
+
+      } else {
+
+        losses++;
+      }
+    }
+
+    const total = wins + losses;
+
+    cornerLine("Selezioni registrate: " + seen.size);
+
+    cornerLine("🟢 Vinte: " + wins, "#4ade80");
+
+    cornerLine("🔴 Perse: " + losses, "#f87171");
+
+    cornerLine("🟡 In attesa: " + pending, "#fbbf24");
+
+    cornerLine("Successo osservato: " +
+      (total
+        ? (100 * wins / total).toFixed(1) + "%"
+        : "n.d."), "#38bdf8");
+
+    if (ledger === null) {
+      cornerLine("Registro non ancora disponibile",
+        "#fb923c");
+    } else if (ledger.length && history === null) {
+      cornerLine("Storico esiti non disponibile",
+        "#fb923c");
+    }
+
+  } catch (error) {
+    cornerLine("Archivio Corner non leggibile",
+      "#fb923c");
+  }
+
+})();
 panel.appendChild(document.createElement("hr"));
     line("Solo simulazione statistica");
     line("Chiamate API aggiuntive: 0", "#4ade80");
