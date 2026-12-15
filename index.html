@@ -6971,55 +6971,142 @@ async function v92Refresh() {
     line("📊 V92 PERFORMANCE INTELLIGENCE",
       "#59d8eb");
 
-    line("Esiti delle analisi registrate");
+    // V92.2 - GENERAL PERFORMANCE DASHBOARD
 
-    for (const [label, source, reader] of [
-      ["⚽ V6 PRO", "pro",
-        () => v92ReadHistory(
-          "v6_pro_prediction_history_v1")],
+const totals = {
+  wins: 0,
+  losses: 0,
+  pending: 0,
+  unknown: 0
+};
 
-      ["🚩 V6 CORNER & CARDS", "corner",
-        v92ReadCorner],
+let available = 0;
 
-      ["🏀 V6 MULTISPORT - BASKET", "basket",
-        () => v92ReadHistory(
-          "v170_basket_study_history")]
-    ]) {
+const summary = document.createElement("section");
 
-      panel.appendChild(
-        document.createElement("hr")
-      );
+summary.style.cssText =
+  "background:#19334c;padding:14px;" +
+  "border-radius:12px;margin:12px 0;";
 
-      line(label, "#59d8eb");
+panel.appendChild(summary);
 
-      try {
-        const rows = await reader();
+function addPerformanceBar(parent, wins, losses) {
+  const total = wins + losses;
+  if (!total) return;
 
-        if (rows === null) {
-          line("Archivio non disponibile", "#fb923c");
-          continue;
-        }
+  const bar = document.createElement("div");
 
-        const s = v92Stats(rows, source);
-        const total = s.wins + s.losses;
+  bar.style.cssText =
+    "display:flex;height:12px;" +
+    "border-radius:8px;overflow:hidden;" +
+    "margin:10px 0;background:#304359;";
 
-        line("🟢 Confermate: " + s.wins, "#4ade80");
-        line("🔴 Non confermate: " + s.losses, "#f87171");
-        line("🟡 In attesa: " + s.pending, "#fbbf24");
-        line("Non verificabili: " + s.unknown);
+  const green = document.createElement("div");
+  green.style.background = "#22c55e";
+  green.style.width = (100 * wins / total) + "%";
 
-        line("Successo osservato: " +
-          (total
-            ? (100 * s.wins / total).toFixed(1) + "%"
-            : "n.d."), "#38bdf8");
+  const red = document.createElement("div");
+  red.style.background = "#ef4444";
+  red.style.width = (100 * losses / total) + "%";
 
-      } catch (error) {
-        line("Archivio non leggibile", "#fb923c");
-      }
+  bar.append(green, red);
+  parent.appendChild(bar);
+}
+
+for (const [label, source, reader] of [
+  ["⚽ V6 PRO", "pro",
+    () => v92ReadHistory(
+      "v6_pro_prediction_history_v1")],
+
+  ["🚩 V6 CORNER & CARDS", "corner",
+    v92ReadCorner],
+
+  ["🏀 V6 MULTISPORT - BASKET", "basket",
+    () => v92ReadHistory(
+      "v170_basket_study_history")]
+]) {
+
+  panel.appendChild(document.createElement("hr"));
+
+  line(label, "#59d8eb");
+
+  try {
+    const rows = await reader();
+
+    if (rows === null) {
+      line("Archivio non disponibile", "#fb923c");
+      continue;
     }
 
-    line("Solo analisi - non BET OK ufficiali.");
-    line("Chiamate API aggiuntive: 0", "#4ade80");
+    const s = v92Stats(rows, source);
+    available++;
+
+    for (const key of Object.keys(totals)) {
+      totals[key] += s[key];
+    }
+
+    const total = s.wins + s.losses;
+
+    line("🟢 Confermate: " + s.wins, "#4ade80");
+    line("🔴 Non confermate: " + s.losses, "#f87171");
+    line("🟡 In attesa: " + s.pending, "#fbbf24");
+    line("Non verificabili: " + s.unknown);
+
+    line("Successo osservato: " +
+      (total
+        ? (100 * s.wins / total).toFixed(1) + "%"
+        : "n.d."), "#38bdf8");
+
+    addPerformanceBar(panel, s.wins, s.losses);
+
+  } catch (error) {
+    line("Archivio non leggibile", "#fb923c");
+  }
+}
+
+const verified = totals.wins + totals.losses;
+
+const summaryLine = (text, color) => {
+  const p = document.createElement("p");
+  p.textContent = text;
+  p.style.color = color || "#cbd5e1";
+  p.style.fontWeight = "bold";
+  summary.appendChild(p);
+};
+
+summaryLine("🏆 PERFORMANCE GENERALE", "#59d8eb");
+
+summaryLine("Archivi disponibili: " + available + "/3");
+
+summaryLine("🟢 Confermate: " + totals.wins, "#4ade80");
+
+summaryLine("🔴 Non confermate: " + totals.losses, "#f87171");
+
+summaryLine("🟡 In attesa: " + totals.pending, "#fbbf24");
+
+summaryLine("Non verificabili: " + totals.unknown);
+
+summaryLine("Esiti verificati: " + verified);
+
+summaryLine("Successo osservato: " +
+  (verified
+    ? (100 * totals.wins / verified).toFixed(1) + "%"
+    : "n.d."), "#38bdf8");
+
+addPerformanceBar(
+  summary, totals.wins, totals.losses
+);
+
+if (verified < 100) {
+  summaryLine(
+    "⚠️ Campione ancora preliminare",
+    "#fbbf24"
+  );
+}
+
+line("Conteggi per mercato, non partite distinte.");
+line("Solo analisi - non BET OK ufficiali.");
+line("Chiamate API aggiuntive: 0", "#4ade80");
 
   } finally {
     v92Busy = false;
