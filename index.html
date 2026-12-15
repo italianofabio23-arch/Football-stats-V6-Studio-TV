@@ -6977,7 +6977,23 @@ for (const {x} of unique.values()) {
   }
 }
 
-return {wins, losses, pending, unknown, markets};
+// V92.5 - RESULTS GUARDIAN
+
+const overdue = [...unique.values()]
+  .filter(({x}) =>
+    x.status === "pending" &&
+    now - Date.parse(x.kickoff || x.date)
+      > 86400000
+  ).length;
+
+return {
+  wins,
+  losses,
+  pending,
+  unknown,
+  markets,
+  overdue
+};
 }
 
 let v92Busy = false;
