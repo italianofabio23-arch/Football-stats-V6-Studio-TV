@@ -5780,7 +5780,49 @@ if (previous) {
     }
   }
 }
+// V90.15 - HISTORICAL MARKET RANKING
 
+for (const game of fixtures.values()) {
+
+  const minTeam =
+    game.sport === "basketball" ? 20 : 8;
+
+  const minLeague =
+    game.sport === "basketball" ? 100 : 25;
+
+  const valid = m =>
+    Number.isInteger(m.homeSamples) &&
+    m.homeSamples >= minTeam &&
+    Number.isInteger(m.awaySamples) &&
+    m.awaySamples >= minTeam &&
+    Number.isInteger(m.leagueSamples) &&
+    m.leagueSamples >= minLeague &&
+    Number.isFinite(m.leagueFrequency) &&
+    m.leagueFrequency >= 0 &&
+    m.leagueFrequency <= 100 &&
+    Number.isFinite(m.difference) &&
+    Math.abs(m.difference) <= 100;
+
+  const ranked = [...game.items.entries()]
+    .sort(([, a], [, b]) => {
+
+      const aValid = valid(a);
+      const bValid = valid(b);
+
+      if (aValid !== bValid) {
+        return Number(bValid) - Number(aValid);
+      }
+
+      if (!aValid) return 0;
+
+      return b.difference - a.difference ||
+        Math.min(b.homeSamples, b.awaySamples) -
+        Math.min(a.homeSamples, a.awaySamples) ||
+        b.leagueSamples - a.leagueSamples;
+    });
+
+  game.items = new Map(ranked);
+    }
 const title = document.createElement("h3");
 title.textContent = "Partite distinte: " + fixtures.size;
 list.appendChild(title);
