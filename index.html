@@ -5938,25 +5938,61 @@ card.appendChild(section);
 
 // V90 - PROFILO ARBITRO
 if (game.sport === "football") {
-  const feed = readStorage("v86_studio_referee_feed_v1");
-  const age = Date.now() - Date.parse(feed?.generatedAt);
+  // V90.12 - SMART BACKUP RECOVERY
 
-  const ref = feed?.format === "V86-REFEREE" &&
-    feed.source === "V6 CORNER & CARDS" &&
+const reportKey = "v86_studio_referee_feed_v1";
+const now = Date.now();
+
+const validReport = report => {
+  const age = now - Date.parse(report?.generatedAt);
+
+  return report?.format === "V86-REFEREE" &&
+    report.source === "V6 CORNER & CARDS" &&
     age >= 0 && age < 86400000 &&
-    Array.isArray(feed.matches)
-    ? feed.matches.find(m =>
-        String(m.fixtureId) === String(game.fixtureId) &&
-        Date.parse(m.kickoff) === Date.parse(game.date))
-    : null;
+    Array.isArray(report.matches);
+};
 
-  const panel = document.createElement("section");
-  panel.style.cssText =
-    "border-top:1px solid #34516a;padding:10px 0;";
+const findProfile = report => {
+  if (!validReport(report)) return null;
 
-  const h = document.createElement("h4");
-  h.textContent = "👤 PROFILO ARBITRO";
-  h.style.color = "#59d8eb";
+  return report.matches.find(m =>
+    m &&
+    String(m.fixtureId) === String(game.fixtureId) &&
+    Date.parse(m.kickoff) === Date.parse(game.date) &&
+    Date.parse(m.kickoff) > now
+  ) || null;
+};
+
+let feed = readStorage(reportKey);
+let ref = findProfile(feed);
+let usingBackup = false;
+
+if (!validReport(feed)) {
+  const backup = readStorage(reportKey + "_backup");
+  const recovered = findProfile(backup);
+
+  if (recovered) {
+    feed = backup;
+    ref = recovered;
+    usingBackup = true;
+  }
+}
+
+const age = now - Date.parse(feed?.generatedAt);
+
+const panel = document.createElement("section");
+
+panel.style.cssText =
+  "border-top:1px solid #34516a;padding:10px 0;";
+
+const h = document.createElement("h4");
+
+h.textContent = usingBackup
+  ? "🟠 PROFILO ARBITRO - BACKUP STORICO"
+  : "👤 PROFILO ARBITRO";
+
+h.style.color = usingBackup
+  ? "#fb923c" : "#59d8eb";
   panel.appendChild(h);
 
   const line = value => {
