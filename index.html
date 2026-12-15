@@ -7592,55 +7592,98 @@ for (const [sport, label] of [
     }
   }
 
-  let multiWins = 0;
-  let multiLosses = 0;
-  let multiPending = 0;
-  let multiUnknown = 0;
+  // V92.8.1 - MULTISPORT ROI INTELLIGENCE
 
-  for (const x of records.values()) {
+let multiWins = 0;
+let multiLosses = 0;
+let multiPending = 0;
+let multiUnknown = 0;
+
+let invested = 0;
+let returned = 0;
+let excludedROI = 0;
+
+for (const x of records.values()) {
+
+  if (
+    x.status === "settled" &&
+    typeof x.won === "boolean" &&
+    Date.parse(x.settledAt) >
+      Date.parse(x.kickoff) &&
+    Date.parse(x.settledAt) <= now
+  ) {
+
+    if (x.won) multiWins++;
+    else multiLosses++;
 
     if (
-      x.status === "settled" &&
-      typeof x.won === "boolean" &&
-      Date.parse(x.settledAt) >
-        Date.parse(x.kickoff) &&
-      Date.parse(x.settledAt) <= now
+      Number.isFinite(x.odds) &&
+      x.odds >= 1.25 &&
+      x.odds <= 2.30 &&
+      Date.parse(x.quoteAt) <=
+        Date.parse(x.recordedAt)
     ) {
 
-      if (x.won) multiWins++;
-      else multiLosses++;
+      invested++;
 
-    } else if (x.status === "pending") {
-
-      multiPending++;
+      if (x.won) returned += x.odds;
 
     } else {
 
-      multiUnknown++;
+      excludedROI++;
     }
+
+  } else if (x.status === "pending") {
+
+    multiPending++;
+
+  } else {
+
+    multiUnknown++;
   }
+}
 
-  const verified = multiWins + multiLosses;
+const verified = multiWins + multiLosses;
+const profit = returned - invested;
 
-  line("Selezioni registrate: " + records.size);
+line("Selezioni registrate: " + records.size);
 
-  line("🟢 Vinte: " + multiWins, "#4ade80");
+line("🟢 Vinte: " + multiWins, "#4ade80");
 
-  line("🔴 Perse: " + multiLosses, "#f87171");
+line("🔴 Perse: " + multiLosses, "#f87171");
 
-  line("🟡 In attesa: " + multiPending, "#fbbf24");
+line("🟡 In attesa: " + multiPending, "#fbbf24");
 
-  line("Non verificabili: " + multiUnknown);
+line("Non verificabili: " + multiUnknown);
 
-  line("Successo osservato: " +
-    (verified
-      ? (100 * multiWins / verified).toFixed(1) + "%"
-      : "n.d."), "#38bdf8");
+line("Successo osservato: " +
+  (verified
+    ? (100 * multiWins / verified).toFixed(1) + "%"
+    : "n.d."), "#38bdf8");
 
-  if (multiLedger === null) {
-    line("Registro non ancora disponibile",
-      "#fb923c");
-  }
+line("📊 ROI SIMULATO", "#59d8eb");
+
+line("Unità utilizzate: " + invested);
+
+line("Ritorno: " + returned.toFixed(2));
+
+line("Profitto: " +
+  (profit > 0 ? "+" : "") +
+  profit.toFixed(2),
+  profit > 0 ? "#4ade80" :
+  profit < 0 ? "#f87171" : "#cbd5e1");
+
+line("ROI: " +
+  (invested
+    ? (100 * profit / invested).toFixed(2) + "%"
+    : "n.d."), "#38bdf8");
+
+line("Escluse dal ROI: " + excludedROI);
+
+if (multiLedger === null) {
+  line("Registro non ancora disponibile",
+    "#fb923c");
+    }
 }
 // V92.7.6 - CORNER PERFORMANCE CONNECTION
 
