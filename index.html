@@ -1678,7 +1678,7 @@ function renderStudioProAnomalyBoard() {
 
   $("screenPicks").innerHTML = picks.length
     ? picks.map((p, i) => `
-      <div class="screen-pick">
+      <div class="screen-pick" data-legacy-fixture="${p.fixtureId}|${Date.parse(p.date)}">
         <div>
           <strong>
             ${i + 1}. ${safeString(p.home)}
@@ -6333,6 +6333,11 @@ if (tvScreen) {
   games.slice(0, limit).forEach((game, i) => {
     const row = document.createElement("div");
     row.className = "screen-pick";
+    if (game.sport === "football") {
+  row.dataset.labFixture =
+    String(game.fixtureId) + "|" +
+    Date.parse(game.date);
+  }
     row.style.cssText =
       "display:block;margin:6px 0;cursor:pointer;";
 
@@ -7926,6 +7931,52 @@ window.addEventListener("focus", v927Refresh);
 window.addEventListener("storage", v927Refresh);
 
 v927Refresh();
+    // V92.10 - ANTI-DUPLICATE TV
+
+function v9210DeduplicateTV() {
+
+  const lab = $("v90TvStudy");
+  const legacy = $("screenPicks");
+
+  if (!legacy) return;
+
+  const keys = new Set(
+    Array.from(
+      lab?.querySelectorAll("[data-lab-fixture]") || []
+    ).map(row => row.dataset.labFixture)
+  );
+
+  for (const row of legacy.querySelectorAll(
+    "[data-legacy-fixture]"
+  )) {
+
+    const duplicate = keys.has(
+      row.dataset.legacyFixture
+    );
+
+    row.style.display = duplicate
+      ? "none" : "";
+  }
+}
+
+const v9210Screen = $("screenPicks");
+
+if (v9210Screen?.parentElement) {
+
+  const v9210Observer = new MutationObserver(
+    v9210DeduplicateTV
+  );
+
+  v9210Observer.observe(
+    v9210Screen.parentElement,
+    {
+      childList: true,
+      subtree: true
+    }
+  );
+
+  v9210DeduplicateTV();
+  }
   })();
   </script>
 </body>
