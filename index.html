@@ -6564,11 +6564,73 @@ if (live.entries.length && state.mode !== "demo") {
     }
 }
 
-window.addEventListener("focus", v90RefreshSources);
-window.addEventListener("storage", v90RefreshSources);
-$("dateInput").addEventListener("change", v90RefreshSources);
-$("syncBtn").addEventListener("click", v90RefreshSources);
-v90RefreshSources();
+// V90.13 - AUTOMATIC SYNC INTELLIGENCE
+
+let v90LastSignature = null;
+
+function v90AutoSync(force = false) {
+
+  const tv = $("v90TvStudy");
+
+  if (tv?.v90Live?.active ||
+      broadcastPicks.length) return;
+
+  const sources = v90Sources.map(([source]) => [
+    readStorage("v90_study_" + source),
+    v90ReadStudyFeed(source)
+  ]);
+
+  const reports = [
+    "v86_studio_referee_feed_v1",
+    "v86_studio_referee_feed_v1_backup"
+  ].map(key => {
+    const report = readStorage(key);
+    const age = Date.now() -
+      Date.parse(report?.generatedAt);
+
+    return [
+      report,
+      age >= 0 && age < 86400000
+    ];
+  });
+
+  const signature = JSON.stringify([
+    state.date,
+    state.count,
+    state.mode,
+    sources,
+    reports
+  ]);
+
+  if (!force &&
+      signature === v90LastSignature) return;
+
+  v90RefreshSources();
+
+  v90LastSignature = signature;
+}
+
+window.addEventListener("focus", () => {
+  v90AutoSync();
+});
+
+window.addEventListener("storage", () => {
+  v90AutoSync();
+});
+
+$("dateInput").addEventListener("change", () => {
+  v90AutoSync(true);
+});
+
+$("syncBtn").addEventListener("click", () => {
+  v90AutoSync(true);
+});
+
+setInterval(() => {
+  v90AutoSync();
+}, 30000);
+
+v90AutoSync(true);
 
     
   })();
